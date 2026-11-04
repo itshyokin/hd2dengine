@@ -7170,8 +7170,9 @@
     "MonolithWoods": "Zone 01 Monolith Woods"
   },
   "overworldCamera": {
-    "pitch": 20,
+    "pitch": 0,
     "distance": 25,
     "lean": 0
-  }
+  },
+  "freeCamera25D": true
 }
