@@ -3,6 +3,7 @@
  * They belong to the player, not to a save: kept in the browser per game, and loading a save never
  * changes them.
  */
+import { projectPath } from '../shared/projects';
 import { BINDINGS_VERSION, type Bindings } from './Input';
 import type { HudLayout } from '../ui/StatusBars';
 
@@ -141,7 +142,7 @@ const FILE_KIND = 'hd2d-settings';
 /** A game's default settings file (data/settings.json, exported from Settings): its settings, or null. */
 export async function loadProjectSettings(): Promise<Settings | null> {
   try {
-    const res = await fetch('data/settings.json', { cache: 'no-store' });
+    const res = await fetch(projectPath('data/settings.json'), { cache: 'no-store' });
     if (!res.ok) return null;
     const data = (await res.json()) as { kind?: string; settings?: unknown };
     const raw = data?.kind === FILE_KIND ? data.settings : data;

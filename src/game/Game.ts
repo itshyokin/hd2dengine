@@ -2,6 +2,7 @@
  * The game: loads data, builds the scene, and runs the frame loop.
  * Systems are kept in their own modules; this file wires them together.
  */
+import { FIRST_PROJECT, chooseGameProject, currentProject, projectPath } from '../shared/projects';
 import { builtinTileArt } from '../art/placeholderArt';
 import { frameLayout, frameRect } from '../world/pixelTiles';
 import { Body3D, Camera3D, type Scene3D, type With3D, ground3D, load3D } from './World3D';
@@ -515,7 +516,9 @@ export class Game {
     let mapName: string;
     let mapData: MapData;
     let start: Start | null;
-    let resolve = (path: string) => path;
+    // Update 165: which project (?project=<id>, else the projects list's default); its files live in projects/<id>/.
+    const projectId = await chooseGameProject();
+    let resolve = (path: string) => projectPath(path);
     let assets: AssetRegistry;
     if (pt) {
       this.db = pt.db;
@@ -526,7 +529,7 @@ export class Game {
       this.handedMaps = { ...(pt.maps ?? {}), [pt.mapName]: pt.map };
       // Images handed over by the editor; anything else loads from the project as usual.
       const urls = new Map(Object.entries(pt.files ?? {}).map(([path, blob]) => [path, URL.createObjectURL(blob)]));
-      resolve = (path) => urls.get(path) ?? path;
+      resolve = (path) => urls.get(path) ?? projectPath(path);
     } else {
       if (location.protocol === 'file:') throw new Error('Open the game from the editor’s ▶ Playtest button. Opened as a file, it plays the map the editor hands it.');
       this.db = await loadDatabase();
@@ -587,8 +590,9 @@ export class Game {
     };
     setUiSound((s) => this.audio.play(s));
     this.isPlaytest = !!pt;
-    this.saves = new SaveStore(this.db.title || 'game', !!pt);
-    this.settingsStore = new SettingsStore(this.db.title || 'game', !!pt);
+    // Saves and settings are kept per project (the first project's id matches the key its saves always had).
+    this.saves = new SaveStore(projectId, !!pt);
+    this.settingsStore = new SettingsStore(projectId, !!pt);
     // The game's own default settings (controls, HUD…), for players who haven't changed any yet.
     this.settingsStore.projectDefaults = await loadProjectSettings();
     this.settings = this.settingsStore.load();
@@ -812,7 +816,9 @@ export class Game {
       setPin: (p) => { this.state.pin = p; },
     });
     this.bubbles = new BubbleLayer(this.ui);
-    this.achBook = new AchievementBook(`hd2d:${this.db.title || 'game'}${this.isPlaytest ? ':playtest' : ''}:achievements`);
+    // Per project (the first project keeps the key it always had, named after its title).
+    const achName = currentProject() === FIRST_PROJECT ? this.db.title || 'game' : `project-${currentProject()}`;
+    this.achBook = new AchievementBook(`hd2d:${achName}${this.isPlaytest ? ':playtest' : ''}:achievements`);
     // Unlocks already earned are passed on to a store's achievements (Steam through a desktop wrapper), if there is one.
     for (const id of this.achBook.all) platformUnlock(id);
     this.achToast = new AchievementToast(this.ui, () => this.audio.play('achievement'));

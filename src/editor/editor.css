@@ -1043,3 +1043,11 @@ body.resizing-side { user-select: none; cursor: col-resize; }
 /* Update 163: edge shading in the Edge blending window. */
 .blend-shade { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 4px; display: flex; flex-direction: column; gap: 10px; }
 .blend-shade h4 { margin: 0; font-size: 13px; color: var(--muted); font-weight: 600; }
+
+/* Update 165: Project window: the list of projects (games) */
+.project-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.project-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px; background: rgba(255, 255, 255, 0.02); }
+.project-row.current { border-color: rgba(127, 211, 255, 0.35); background: rgba(127, 211, 255, 0.06); }
+.project-row-name code { font-size: 11px; opacity: 0.7; }
+.project-row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.project-open-tag { margin-left: 8px; font-size: 11px; color: var(--sky); text-transform: uppercase; letter-spacing: 0.06em; }

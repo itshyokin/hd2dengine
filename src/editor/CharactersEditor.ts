@@ -2,7 +2,7 @@
  * Database → Characters: the people events, enemies and the player are drawn as. Import character sheets
  * (from the Character Builder, whose LPC sheets carry their animations and credits inside the PNG, or any
  * RPG Maker MV-style sheet: 3 frames across × 4 rows, any frame size), rename them, pick the player, replace or
- * remove a sheet. Sheets are saved to public/assets/characters/.
+ * remove a sheet. Sheets are saved to the project's assets/characters/.
  */
 import { canvasFromBlob } from '../shared/images';
 import { type BuilderSheetMeta, readBuilderMeta } from '../shared/pngText';

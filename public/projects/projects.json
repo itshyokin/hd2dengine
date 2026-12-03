@@ -1,0 +1,6 @@
+{
+  "default": "titamas",
+  "projects": [
+    { "id": "titamas", "name": "Titamas" }
+  ]
+}

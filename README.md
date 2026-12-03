@@ -50,8 +50,8 @@ on GitHub and keeps your changes **in that browser, on that device** (they're st
     mine* or *Take GitHub's*. Files kept from before this was added always ask once.
   - Only people with write access to the repository can push: anyone else using the online editor only changes their
     own copy, on their own device. Deleting a map or file isn't sent (delete it on the PC).
-- **Save changes as .zip**: only the files you changed, laid out like the project folder (`public/data/…`,
-  `public/assets/…`). On the PC, unzip it into the project folder (replacing files), then commit and push with
+- **Save changes as .zip**: only the files you changed, laid out like the engine folder (`public/projects/<id>/…`,
+  for the open project). On the PC, unzip it into the engine folder (replacing files), then commit and push with
   GitHub Desktop.
 - **Open project .zip…**: a zip of the project folder (or its `public` folder, or a changes zip from another
   device); its maps, database and imported files replace the ones on this device.
@@ -103,7 +103,7 @@ between copies.
 
 **Into the game**: Database → **Characters** → *Import character sheets…* (pick one or many PNGs). Each becomes a
 character for events, enemies or the player (*Player* on its card). *Replace sheet…* updates one after you re-export
-it. Sheets are saved to `public/assets/characters/`. Any RPG Maker MV-style sheet works: 3 frames across × 4 rows
+it. Sheets are saved to the project's `assets/characters/`. Any RPG Maker MV-style sheet works: 3 frames across × 4 rows
 (down, left, right, up), any frame size; characters always stand 1.5 tiles tall.
 
 The builder's source is in `tools/character-builder/src/`; `python tools/character-builder/build.py` rebuilds it.
@@ -316,7 +316,7 @@ imported characters' credits (with licences and links). Scroll with up / down; E
 
 Works in any browser (Firefox, Brave, Chrome, Edge). It starts a tiny editor server
 (`tools/editor-server.mjs`, plain Node.js, nothing to install) in a minimized window and opens the editor in your
-default browser. **Save** writes straight into `public/data/`, and **▶ Playtest** opens the game in a new tab.
+default browser. **Save** writes straight into the open project's folder (`public/projects/<id>/data/`), and **▶ Playtest** opens the game in a new tab.
 Close the minimized “Map Editor” window to stop it; it also stops on its own a few minutes after you close the editor tab.
 
 ### Chrome or Edge only: open `Map Editor.html` directly
@@ -324,7 +324,7 @@ Close the minimized “Map Editor” window to stop it; it also stops on its own
 1. Open `Map Editor.html` (in this folder) with **Google Chrome** or **Microsoft Edge**.
    Tip: right-click it → *Open with* → Chrome/Edge, or drag it onto a browser window.
 2. Click **Choose project folder…** and pick this project folder. Allow the browser to view and edit files.
-3. Edit away. **Save** (Ctrl+S) writes straight into `public/data/`. **▶ Playtest** opens `Playtest.html` with your map.
+3. Edit away. **Save** (Ctrl+S) writes straight into the open project's `public/projects/<id>/data/`. **▶ Playtest** opens `Playtest.html` with your map.
 
 The editor remembers the folder, so next time it's one click (“Open … again”).
 `Playtest.html` is meant to be opened by the Playtest button; it needs an internet connection the first time for its
@@ -338,7 +338,7 @@ With `npm run dev` running, open <http://localhost:5173/editor.html>. Same edito
 
 ### Using the editor
 
-- **Save** (Ctrl+S) writes `public/data/maps/<map>.json` (and `database.json` when the player start or
+- **Save** (Ctrl+S) writes `public/projects/<id>/data/maps/<map>.json` (and `database.json` when the player start or
   starting hour or abilities changed). A hosted or preview copy that can't reach your project offers an export instead.
 - **Map Properties** (button above the layer tabs, or in the Inspector when nothing is selected): the map's settings
   in a window with tabs, like the Database: **General** (name, size, cliff walls, lighting, season, game start),
@@ -494,8 +494,8 @@ In the Props layer, click **+ Image…** (or drop an image on the preview).
 Imported **tiles** have *Make a normal map from the texture*: off, the tile lies flat under the lights (cleaner
 for pixel art); a normal map image of your own is always used.
 
-Saved files: `public/assets/props/<id>.png` (plus `<id>_normal.png`, `<id>_glow.png`) and the list in
-`public/data/assets.json`.
+Saved files (in the project's folder, `public/projects/<id>/`): `assets/props/<id>.png` (plus `<id>_normal.png`,
+`<id>_glow.png`) and the list in `data/assets.json`.
 
 
 ### 3D props (GLB / FBX models)
@@ -948,7 +948,7 @@ them: Freezing before a fight, still Freezing after.
   **Save settings to a file** downloads them all (HUD layout, controls, everything) as a small `.json`, and **Load
   settings from a file…** brings them into another copy of the game: a newer version, the other browser, or the
   hosted game. Choosing the file needs a click or Enter (browsers don't open file pickers from a controller button).
-- **The game's default settings**: put a saved settings file at `public/data/settings.json` and it becomes the
+- **The game's default settings**: put a saved settings file at `public/projects/<id>/data/settings.json` and it becomes the
   starting settings for every player who hasn't changed theirs (controls, HUD layout, picture…). **Restore
   defaults** goes back to it (it asks "Are you sure?" first). A browser that already has settings saved keeps them until Restore defaults.
   The editor does this for you: **Database → Menus → Default settings file → Choose settings file…** takes a file
@@ -1096,6 +1096,29 @@ them: Freezing before a fight, still Freezing after.
   over): handy for playtesting.
 - **Database → Title & menus → Developer console**: in playtests only (default), always, or never.
 - The **Run console command** event command runs any of them from an event (handy for test events).
+
+### Projects (Update 165)
+
+One engine, several games. Each game is a **project** with its own folder, `public/projects/<id>/`, holding its
+`data/` (database, maps, imported props list, default settings) and `assets/` (imported pictures, sounds and models).
+The engine's shared libraries (LPC weapons, built-in clothing, the LPC tile library, the `audio/` folder) are used by
+every project. The game that was here before projects is the first one, **Titamas** (`public/projects/titamas/`).
+
+- **Toolbar → Project** (every editor: dev server, “Start Map Editor.bat”, the folder opened from the page, the online
+  editor): the list of projects with **Open**, **Rename** and **Delete**, plus **New project…** and
+  **Save as / Duplicate…** (a copy of the open project with all its maps, Database and imported files). The open
+  project's name shows beside the button, and the editor reopens the last project you had open on that device.
+  - **New project** starts nearly empty: a hero and one grass map (`map001`).
+  - **Rename** changes the name shown; the folder keeps its id.
+  - **Delete** moves the folder into `.trash/projects/` (not deleted for good). On the online editor it's deleted on
+    GitHub at the next Push. The open project can't be deleted: open another first.
+- **Playtest** plays the open project. The built game plays the list's default (`"default"` in
+  `public/projects/projects.json`); add `?project=<id>` to the address for another, e.g. `index.html?project=pocketpals`.
+- **Push / Pull to GitHub, Save changes as .zip, Open project .zip** work on the open project (Push also sends the
+  projects list, and deletes the files of a project deleted on that device). Changes kept on a tablet from before
+  projects move into Titamas by themselves the first time the new editor opens.
+- **Saves and settings are kept apart for each project**, so one game's save never loads in another. Titamas keeps the
+  saves, settings and achievements it already had.
 
 ### Saving, loading and respawn points
 
@@ -2100,7 +2123,7 @@ In the Terrain layer, click **+ Import tile from texture…** (or drop a texture
 - **Normal map** (optional, with *Flip green channel* for DirectX-style maps). Without one, one is generated.
 
 The preview shows a patch of ground covered with the tile, exactly as it will be saved. Files go to
-`public/assets/tiles/<id>.png` (and `<id>_normal.png`) and the list to `public/data/assets.json`. Select an imported
+the project's `assets/tiles/<id>.png` (and `<id>_normal.png`) and the list to its `data/assets.json`. Select an imported
 tile to **Edit…** or **Delete** it (✎ on its swatch also edits). Deleting turns its cells on the open map back into
 grass; other maps show grass where it was used. Imported tiles have hard edges for now; soft blending comes later.
 
@@ -2156,15 +2179,16 @@ Map Editor.html           Standalone editor (double-click; built by build:standa
 Playtest.html             Standalone game page the editor's Playtest button opens
 Character Builder.html    Sprite character builder (double-click)
 editor.html               The map editor page for the dev server
-public/data/              Game data (what the editor creates)
-  database.json           Title, start, characters, player stats, items, inventory, menus
-  maps/map001.json        Terrain, props, lights and events for one map
-  assets.json             Imported props (written by the editor)
-public/assets/props/      Imported prop images
-public/assets/tiles/      Imported tile textures
-public/assets/icons/      Imported item icons
-public/assets/audio/      Imported music and sounds
-public/assets/characters/ Imported character sheets (Database → Characters)
+public/projects/          Your games, one folder each (see Projects below)
+  projects.json           The list of projects, and which one the built site plays
+  titamas/data/           Game data (what the editor creates)
+    database.json         Title, start, characters, player stats, items, inventory, menus
+    maps/map001.json      Terrain, props, lights and events for one map
+    assets.json           Imported props (written by the editor)
+    settings.json         Default settings for new players (optional)
+  titamas/assets/props/   Imported prop images (and tiles/, icons/, audio/, characters/, enemies/, models/…)
+public/assets/            The engine's own shared libraries: LPC weapons, built-in clothing, the LPC tile library
+audio/                    Sound library shared by every project (music, ambience, footsteps, effects)
 src/
   main.ts                 Entry point
   game/                   Game loop, player, input, stats, skills, inventory, saves, settings; combat/ (enemies, fighting);
@@ -2181,7 +2205,7 @@ tools/build-standalone.mjs  Builds Map Editor.html and Playtest.html
 tools/character-builder/    Character Builder source (build.py makes Character Builder.html)
 ```
 
-## Map format (`public/data/maps/*.json`)
+## Map format (`public/projects/<id>/data/maps/*.json`)
 
 - **cliffTile** (optional): default cliff wall look, `"bricks"` or an imported tile's key.
 - **heights** (optional): one string per row, space-separated heights from −10 to 10 (one step = half a tile).

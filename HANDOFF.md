@@ -15,6 +15,13 @@ bumping into (or striking) a foe starts a battle. It builds to standalone HTML f
 - `HANDOFF.md`: this file.
 
 ## Pick up here (state as of Oct 25 evening: Updates 115–136 done (Oct 25 list finished; 135: prop collision grid Width × Height; 136: Sign text boxes with a window colour); next: the older Future list, planned with the owner)
+- **Update 165 (Dec 3): Projects.** Games live in `public/projects/<id>/` (data/, assets/), listed in
+  `public/projects/projects.json`; Titamas is the first (`titamas`), moved unchanged. Toolbar → Project: New, Open,
+  Save as / Duplicate, Rename, Delete (to `.trash/projects/`). `?project=<id>` picks the game; Playtest passes it.
+  Saves, settings, Push / Pull and zips are per project. Code: `src/shared/projects.ts` (`projectPath` turns the
+  stored "data/…" / "assets/…" paths into the project's folder), `tools/projects-api.mjs`. Plan being followed:
+  POCKET_PALS.md in itshyokin/umbreonblackglaceonblue (next: step 2, monster collecting as an add-on).
+  Checked in the browser (game identical to before, new / duplicate / rename / delete, tablet mode with old changes).
 - **Update 164 (Nov 4):** Camera limits opened up (angle 0–90°, distance 1–150, field of view 1–150°; battle maps'
   camera too); below 20° the camera rises to the hero's eye level. **3D camera on 2.5D maps** (`db.freeCamera25D`,
   Database → View & camera): right / middle mouse drag or right stick turns it, wheel zooms; walking is camera-relative;
@@ -425,4 +432,5 @@ bumping into (or striking) a foe starts a battle. It builds to standalone HTML f
   paste), `CommandEditor.ts` (a new event command needs COMMAND_TYPES, CATEGORY, create, summary and form
   entries), `switchPicker.ts`, `MapThemesEditor.ts`.
 - `src/audio/`: `sfx.ts`, `synth.ts`, `chip.ts` (chiptune).
-- `src/shared/dataFiles.ts`: `formatMap` (map JSON layout; keeps every key).
+- `src/shared/dataFiles.ts`: `formatMap` (map JSON layout; keeps every key). `src/shared/projects.ts`: which
+  project, and `projectPath` (a project's "data/…" / "assets/…" → `projects/<id>/…`).

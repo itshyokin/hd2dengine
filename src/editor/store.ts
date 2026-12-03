@@ -110,7 +110,7 @@ export class EditorStore {
   buildingTool: BuildingTool = 'draw';
   /** Preset the Draw tool uses for new buildings. */
   buildingPreset = 'cottage';
-  /** Imported props (public/data/assets.json). Saved straight away, not part of undo. */
+  /** Imported props (the project's data/assets.json). Saved straight away, not part of undo. */
   assets: AssetRegistry = { props: [], tiles: [] };
   catalog = new PropCatalog();
   tiles = new TileCatalog();

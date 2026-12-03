@@ -401,6 +401,19 @@ decide things; the tablet editor keeps working.
         pauseTabs only status + journal; PauseShell `extras` corner buttons; touch Menu presses 'party'. Journal tab
         'achievements' (achScreen with the Journal's tabs). WorldMapScreen: LB / RB markers, A places / moves /
         removes the player's pin (GameState `pin`, saved), `dismiss()`. HUD spell box and touch Spell button hidden.
+  - [x] Update 165 (Dec 3): **Projects** (step 1 of the Pocket Pals plan, POCKET_PALS.md in
+        itshyokin/umbreonblackglaceonblue). Each game in public/projects/<id>/ (data/, assets/), listed in
+        public/projects/projects.json; Titamas moved there unchanged (same saves, settings, achievements). Engine
+        libraries stay shared (public/assets/lpc-library, weapons except custom/, worn/builtin; audio/).
+        Done: shared/projects.ts (`projectPath`, `currentProject`, `chooseGameProject`; ?project=<id>, editor
+        remembers the last one); Game's resolve and dataFiles go through projectPath; SaveStore / SettingsStore keyed
+        by project id; tools/projects-api.mjs (list / new / duplicate / rename / delete to .trash/projects/, used by
+        vite.config.ts and editor-server.mjs; every /__editor/ endpoint takes ?project=); Project interface `id` +
+        `projects` (ProjectOps) for dev, folder and browser kinds; projectMenu.ts lists projects (Open, Rename,
+        Delete, New, Save as / Duplicate) for every editor; browserProject keeps files under projects/<id>/ in OPFS,
+        `moveLegacyChanges` moves old data/ and assets/ tablet changes into Titamas, `syncScope` limits Push / Pull
+        and the zips to the open project; build writes each project's data/maps.json and data/files.json.
+        Next (step 2): monster collecting as an add-on behind a Database → System switch.
   - [x] Update 164: Game.overworldCam clamps 0–90 / 1–CAM_MAX_DISTANCE (150) / 1–150 (applyFov caps 170); camera.far
         follows the distance. freeCam { yaw, pitch, dist } (NaN until first used: the Database camera), freeCamOn (3D
         view, not w3 / stage / title / flight), camPitch / camDist, turnFreeCam / zoomFreeCam, lookScale (Settings
