@@ -15,6 +15,16 @@ bumping into (or striking) a foe starts a battle. It builds to standalone HTML f
 - `HANDOFF.md`: this file.
 
 ## Pick up here (state as of Oct 25 evening: Updates 115–136 done (Oct 25 list finished; 135: prop collision grid Width × Height; 136: Sign text boxes with a window colour); next: the older Future list, planned with the owner)
+- **Update 166 (Dec 3): Monster collecting add-on** (step 2 of POCKET_PALS.md). Off unless Database → System →
+  Monster collecting is on (`db.monsters.enabled`); with it off nothing changes. Code in `src/game/monsters/`:
+  `data.ts` (types: species, moves, type chart, encounters, starters; the save's `CollectionData`), `rules.ts` (pure
+  battle rules, events in / events out: damage, types, stat stages, catching, EXP, learning), `art.ts` (sheet regions
+  or placeholder creatures), `MonsterBattle.ts` (drives BattleScreen's pocket layout), `MonsterGame.ts` (team and
+  storage, tall-grass encounters via Game's `rustlers`, trainers' sight, Care Center, nickname box, Team menu, the
+  Monster command). Hooks: `TurnBattle.external` (so `battle.active` freezes the field and events wait),
+  `Command` `monster` (care / give / trainer / starter), `SaveData.monsters`, Game `monsterEncounters` /
+  `monsterHost`, the pause Party tab shows the Team. Editor: `src/editor/MonsterEditor.ts` (System, Creatures,
+  Moves, Types with chart, Encounters, Monster setup). Next: step 3, the Pocket Pals project's data, maps, trainers.
 - **Update 165 (Dec 3): Projects.** Games live in `public/projects/<id>/` (data/, assets/), listed in
   `public/projects/projects.json`; Titamas is the first (`titamas`), moved unchanged. Toolbar → Project: New, Open,
   Save as / Duplicate, Rename, Delete (to `.trash/projects/`). `?project=<id>` picks the game; Playtest passes it.

@@ -447,6 +447,13 @@ export type Command =
    * party may run away (default false); `lose: 'continue'`: losing doesn't send the party back (the event goes
    * on, with the party on 1 health); `resultVar`: a variable set to 1 (won), 2 (ran away) or 0 (lost).
    */
+  /**
+   * Monster collecting (Update 166; Database → System → Monster collecting): `care` heals every creature, tops up the
+   * bag and makes this the place a lost battle sends the player; `give` a creature; `trainer` a battle with a team
+   * (`beaten`: a switch turned on when won, so they don't fight again; `sight`: tiles they see along their facing
+   * and challenge from); `starter` the first partner choice.
+   */
+  | { cmd: 'monster'; op: 'care' | 'give' | 'trainer' | 'starter'; species?: string; level?: number; nickname?: string; trainer?: string; team?: { species: string; level: number }[]; beaten?: string; sight?: number; resultVar?: string; silent?: boolean }
   | { cmd: 'battle'; enemies: string[]; /** Single mode: wild (one at random), trainer (one at a time) or swarm (all); unset: the map's default. */ pick?: EncounterPick; canRun?: boolean; lose?: 'respawn' | 'continue'; resultVar?: string; music?: string; /** The battle map to fight on (unset: the map's). */ map?: string }
   /** Teach a spell (at a rank) or an Addition: to the hero you play (''), a party hero by id, or everyone ('@party'). */
   | { cmd: 'learn'; who: string; spell?: string; rank?: number; addition?: string; silent?: boolean }
@@ -1169,6 +1176,8 @@ export type AllyStyle = 'fighter' | 'archer' | 'caster' | 'healer';
 export interface OverworldCamera { pitch?: number; distance?: number; fov?: number; lean?: number }
 
 export interface Database {
+  /** Monster collecting (Update 166; Database → System): creatures, moves, types, encounters, starters. Off unless enabled. */
+  monsters?: import('../game/monsters/data').MonsterData;
   /** The elements on the body out of battle: cold, heat and wet (Database → Weather & temperature). */
   body?: BodyConfig;
   /** How 3D characters are drawn (Database → Characters). Unset: Legend of Dragoon (low-res, outlined). */

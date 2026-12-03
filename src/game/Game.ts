@@ -57,6 +57,7 @@ import { TRANSITIONS, type TransitionKind, playTransition } from '../ui/BattleTr
 import { CombatOverlay } from '../ui/CombatOverlay';
 import { BattleScreen, type FighterView, type VictoryHero, type VictoryLoot, type VictoryReport } from '../ui/BattleScreen';
 import { pickTroop, zoneAt } from '../world/zones';
+import { MonsterGame, type MonsterGameHost } from './monsters/MonsterGame';
 import { type BattleEntry, type BattleHost, TurnBattle } from './battle/TurnBattle';
 import { type BattleAddition, type BattleSpell, type Battler, type Opening, enemyAgility, weighted } from './battle/rules';
 import { BATTLE_AILMENT, type BattleAilment, BattleStatus, turnsFromSeconds } from './battle/status';
@@ -367,6 +368,8 @@ export class Game {
   /** Turn-based battles (Database → Combat → Battle system: Turn-based). */
   private battleScreen!: BattleScreen;
   private battle!: TurnBattle;
+  /** Monster collecting (Update 166): on with Database → System → Monster collecting. */
+  private monsters!: MonsterGame;
   /** Frames since the battle screen opened (the world behind stops being redrawn after a few). */
   private battleFrames = 0;
   /** A battle on a battle map: its 3D stage (its own scene), the map's lights and water, and the field's lighting to go back to. */
@@ -597,6 +600,7 @@ export class Game {
     this.settingsStore.projectDefaults = await loadProjectSettings();
     this.settings = this.settingsStore.load();
     this.setup();
+    await this.monsters.load();
     // A playtest that skips the title starts as a new game would: with the starting party.
     const preview = pt?.battle?.enemies.length ? pt.battle : null;
     if (pt && (this.db.menus?.skipTitleInPlaytest || preview)) this.startParty();
@@ -679,6 +683,8 @@ export class Game {
     this.overlay.setProjector(this.projector);
     this.battleScreen = new BattleScreen(this.ui, this.input);
     this.battle = new TurnBattle(this.battleScreen, this.battleHost());
+    this.monsters = new MonsterGame(this.monsterHost());
+    this.battle.external = this.monsters;
     this.battleScreen.onSound = (n) => this.audio.play(n);
     this.combatCfg = combatFromDb(this.db);
     this.progress = new Progression(this.combatCfg);
@@ -985,6 +991,7 @@ export class Game {
         if (!list.length) return;
         this.startBattle(list, 'normal', { canRun: !!c.canRun, lose: c.lose ?? 'respawn', resultVar: c.resultVar, music: c.music, scripted: true, stage: c.map || undefined, pick });
       },
+      monster: (c) => this.monsters.command(c),
       busy: () => this.battle.active || this.battlePending || !!this.sleeping || this.restScreen.isOpen || this.lockpick.isOpen || this.tutorialPop.isOpen || this.flightPick || !!this.flight,
       sleep: (c) => this.startSleep(c),
       statRank: (c) => { const n = this.setStatRank(c.hero, c.stat, c.rank); return n.length ? `${n.join(', ')}: ${ATTR_INFO[c.stat].name} now grows at Rank ${c.rank}.` : null; },
@@ -2883,6 +2890,7 @@ export class Game {
       ...(this.combat.heroStatus.list.length ? { status: this.combat.heroStatus.toJSON() } : {}),
       ...(Object.keys(this.heroAilments).length ? { heroAilments: { ...this.heroAilments } } : {}),
       inventory: this.inventory.toJSON(),
+      ...(this.monsters.toJSON() ? { monsters: this.monsters.toJSON() } : {}),
       progress: this.progress.toJSON(),
       ...(this.party.members.length ? { party: this.party.toJSON() } : {}),
       ...(this.heroAt ? { heroAt: this.heroAt } : {}),
@@ -2969,6 +2977,7 @@ export class Game {
         this.time.set(d.hour, true);
         this.respawnPoint = d.respawn;
         this.inventory.load(d.inventory ?? Inventory.fresh(this.db).toJSON(), this.bagSize);
+        this.monsters.loadSave(d.monsters);
         this.fixEquipSlots();
         this.progress.load(d.progress, this.heroBase());
         this.party.load(d.party);
@@ -4823,7 +4832,7 @@ export class Game {
     const k = tab ? Math.max(0, tabs.indexOf(tab)) : 0;
     // Its tabs on the triggers, the Journal's on the bumpers (Update 141).
     tabSwap.on = true;
-    this.pauseShell.show(tabs.map((o) => ({ id: o, label: pauseLabel(m, o), icon: PAUSE_ICONS[o] })), k,
+    this.pauseShell.show(tabs.map((o) => ({ id: o, label: o === 'status' && this.monsters.on ? 'Team' : pauseLabel(m, o), icon: PAUSE_ICONS[o] })), k,
       [this.input.label('subPrev'), this.input.label('subNext')], (to) => { uiSound('menuMove'); this.showPauseTab(to); });
     this.showPauseTab(k);
   }
@@ -4902,7 +4911,7 @@ export class Game {
     this.pauseShell.select(k);
     const done = () => this.closePause(), group = this.pauseShell.group();
     switch (this.pauseShell.tab as PauseOption) {
-      case 'status': this.partyScreen.show(done, group); break;
+      case 'status': if (this.monsters.on) this.monsters.openTeam(group, done); else this.partyScreen.show(done, group); break;
       case 'items': this.openInventory(this.invTab, done); break;
       case 'journal': this.openJournal(this.journalTab, done); break;
       case 'map': this.worldMap.show(done, group); this.drawWorldArt(); break;
@@ -5757,6 +5766,7 @@ export class Game {
 
   /** Random encounters (the map's table, turn-based mode): count the tiles walked, and now and then a battle. */
   private updateEncounters(): void {
+    if (this.monsters.on) { this.monsterEncounters(); return; }
     const m = this.mapData, t = m?.encounters, p = this.player.position;
     const hasZones = (!!m?.zoneGrid || !!m?.volumes?.some((v) => v.kind === 'encounter')) && !!m.zones && Object.values(m.zones).some((z) => z.troops.length);
     if ((!t?.enemies.length && !hasZones) || this.onTitle || this.transfer || this.dying || this.battle.active || this.battlePending || this.interpreter.running) { this.encounterFrom = null; return; }
@@ -5812,6 +5822,52 @@ export class Game {
     const list: { def: EnemyDef; hp: number; enemy: null }[] = [];
     for (let k = 0; k < n; k++) { const pick = weighted(table)!, def = this.levelled(defs.get(pick.enemy)!, t!.levels); list.push({ def, hp: def.hp, enemy: null }); }
     this.startBattle(list, opening, { pick: this.pickFor() });
+  }
+
+  /** Monster collecting: a trainer who sees the player walks up; a step into tall grass may meet a wild creature. */
+  private monsterEncounters(): void {
+    if (this.onTitle || this.transfer || this.dying || this.battle.active || this.battlePending || this.interpreter.running || this.battleGrace > 0 || !this.map) return;
+    const p = this.player.position;
+    const seen = this.monsters.spot(this.events, p.x, p.z);
+    if (seen) { this.runEvent(seen); return; }
+    if (this.motion.swimming || this.motion.airborne || safeAt(this.mapData, p.x, p.z)) return;
+    const k = Math.floor(p.z) * this.map.w + Math.floor(p.x);
+    this.monsters.step(k, this.rustlers.has(k), this.mapName);
+  }
+
+  private monsterHost(): MonsterGameHost {
+    return {
+      db: () => this.db,
+      resolve: (p) => this.resolveFile(p),
+      screen: this.battleScreen,
+      sound: (s) => this.audio.play(s),
+      items: this.items,
+      inventory: { count: (id) => this.inventory.count(id), add: (id, n) => this.inventory.add(id, n), remove: (id, n) => this.inventory.remove(id, n) },
+      itemIcon: (id) => this.itemIcon(id),
+      intro: (start) => {
+        this.battlePending = true;
+        this.moveTarget = null;
+        this.endFishing();
+        this.battleIntro(() => { this.battlePending = false; start(); });
+      },
+      outro: (done) => {
+        this.battleSound = { music: '', hush: true, fade: 1.6 };
+        this.battleScreen.fadeOut(1.4);
+        this.fade = { from: this.post.fade, to: 1, t: 0, duration: 1.6 };
+        this.outro = { done };
+      },
+      afterBattle: () => { this.battleGrace = this.combatCfg.turnBased.grace; this.encounterWalked = 0; },
+      switchOn: (id) => this.state.getSwitch(id),
+      setSwitch: (id, on) => { this.state.setSwitch(id, on); this.refreshEvents(); },
+      setVar: (id, v) => { this.state.setVar(id, v); this.refreshEvents(); },
+      where: () => ({ map: this.mapName, x: this.motion.x, z: this.motion.z, dir: this.player.dir }),
+      sendTo: (map, x, z, dir) => this.requestTransfer(map, { x, z, dir }, 'black'),
+      stopEvent: () => this.interpreter.stop(),
+      notice: (t) => this.menu.notice(t),
+      log: (t) => this.log.add(t, 'info'),
+      playerName: () => mainHero(this.db).name,
+      menu: { push: (t, i, o) => this.menu.push(t, i, o), back: () => this.menu.back(), refresh: (i, n) => this.menu.refresh(i, n) },
+    };
   }
 
   /** Single mode: how foes come out: the troop's or event's own choice, else this map's, else Database → Combat's. */
@@ -7254,7 +7310,12 @@ export class Game {
     this.interpreter.stop();
     this.requestTransfer(this.db.startMap, { x: st.x, z: st.z, dir: st.dir }, 'black', {
       slow: true,
-      after: () => { this.uiIn(); this.nextSetup(); this.state.realDay = realDayKey(); this.fireGlobal('newGame'); },
+      after: () => {
+        this.uiIn(); this.nextSetup(); this.state.realDay = realDayKey();
+        // Monster collecting: the first partner, before the game's own new-game events.
+        if (this.monsters.wantsStarter()) this.globalQueue.push({ id: 'monster-starter', commands: [{ cmd: 'monster', op: 'starter' }] });
+        this.fireGlobal('newGame');
+      },
       before: () => {
         this.bankPickups('discard');
         this.log.clearFeed();
@@ -7266,6 +7327,7 @@ export class Game {
         this.respawnPoint = null;
         this.playTime = 0;
         this.inventory.load(Inventory.fresh(this.db).toJSON(), this.bagSize);
+        this.monsters.fresh();
         // Key items to use (Cut, Bow, a lantern…) start on the free quick slots (Update 132).
         for (const st of this.inventory.slots) {
           const d = st ? this.items.get(st.id) : undefined, k = this.inventory.quick.indexOf(null);
@@ -7297,7 +7359,7 @@ export class Game {
     const tb = this.db.menus?.titleBackground, titleMap = tb?.kind === 'map' && tb.map ? tb.map : this.db.startMap;
     this.requestTransfer(titleMap, titleMap === this.db.startMap && !(tb?.kind === 'map' && tb.map) ? { x: st.x, z: st.z, dir: st.dir } : { x: tb?.x ?? 0.5, z: tb?.z ?? 0.5 }, 'black', {
       slow: true,
-      before: () => { this.bankPickups('discard'); this.log.clearFeed(); this.state.load({}); this.applyForms(); this.applyForge(); this.state.initAbilities(this.db.abilities); this.stats.refill(); this.time.set(this.db.startHour, true); this.respawnPoint = null; this.playTime = 0; this.inventory.load(Inventory.fresh(this.db).toJSON(), this.bagSize); this.progress.load(undefined, this.heroBase()); this.combat.heroStatus.clear(); this.heroAilments = {}; this.quests.load(undefined); this.party.load(undefined); this.heroAt = 0; this.visited.clear(); this.explored.clear(); this.syncSkills(); this.rings.off(); this.refreshRing(); },
+      before: () => { this.bankPickups('discard'); this.log.clearFeed(); this.state.load({}); this.applyForms(); this.applyForge(); this.state.initAbilities(this.db.abilities); this.stats.refill(); this.time.set(this.db.startHour, true); this.respawnPoint = null; this.playTime = 0; this.inventory.load(Inventory.fresh(this.db).toJSON(), this.bagSize); this.progress.load(undefined, this.heroBase()); this.combat.heroStatus.clear(); this.heroAilments = {}; this.quests.load(undefined); this.monsters.fresh(); this.party.load(undefined); this.heroAt = 0; this.visited.clear(); this.explored.clear(); this.syncSkills(); this.rings.off(); this.refreshRing(); },
       fresh: true,
       after: () => this.openTitle(),
     });

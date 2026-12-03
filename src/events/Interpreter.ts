@@ -74,6 +74,8 @@ export interface EventContext {
   /** Teach a spell or an Addition; change or unlock a class. Return a line to show (or null). */
   learn(c: Extract<Command, { cmd: 'learn' }>): string | null;
   heroClass(c: Extract<Command, { cmd: 'heroClass' }>): string | null;
+  /** Monster collecting (Update 166): a line to show, commands to run next, or nothing. */
+  monster?(c: Extract<Command, { cmd: 'monster' }>): string | Command[] | null;
   /** Something the event must wait for (a battle). */
   busy?(): boolean;
   /** Unlock an achievement; run a console command. */
@@ -274,6 +276,14 @@ export class Interpreter {
       case 'skillPoints': this.ctx.skillPoints(c.value, c.party); break;
       case 'quest': this.ctx.quest(c); this.ctx.refreshEvents(); break;
       case 'battle': message.close(); this.ctx.battle(c); break;
+      case 'monster': {
+        if (c.op === 'trainer') message.close();
+        const r = this.ctx.monster?.(c);
+        if (Array.isArray(r)) { if (r.length) this.stack.push({ list: r, i: 0 }); }
+        else if (r) message.showText(r, undefined, next?.cmd === 'choice', undefined, undefined, 'system');
+        this.ctx.refreshEvents();
+        break;
+      }
       case 'learn': { const t = this.ctx.learn(c); if (t && !c.silent) message.showText(t, undefined, next?.cmd === 'choice', undefined, undefined, 'system'); break; }
       case 'heroClass': { const t = this.ctx.heroClass(c); if (t && !c.silent) message.showText(t, undefined, next?.cmd === 'choice', undefined, undefined, 'system'); this.ctx.refreshEvents(); break; }
       case 'transfer':

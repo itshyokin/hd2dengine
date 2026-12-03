@@ -2509,3 +2509,12 @@ body:has(.controls-screen:not([hidden])) .menu { visibility: hidden; }
 .sheet-wrap { max-height: 62vh; overflow: auto; border-radius: 8px; background: #141826; }
 .sheet-canvas { display: block; cursor: crosshair; touch-action: none; image-rendering: pixelated; }
 .sheet-picker { display: grid; gap: 10px; }
+
+/* Monster collecting (Update 166): naming a caught creature. */
+.monster-name { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(0, 0, 0, 0.35); }
+.monster-name-box { background: var(--window); border: 2px solid rgba(236, 230, 214, 0.28); border-radius: 10px; padding: 18px 22px; min-width: min(360px, 90vw); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45); color: #ece6d6; font-size: 18px; }
+.monster-name-box p { margin: 0 0 12px; }
+.monster-name-box input { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 10px; border-radius: 6px; border: 1px solid rgba(236, 230, 214, 0.35); background: rgba(0, 0, 0, 0.35); color: inherit; }
+.monster-name-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+.monster-name-actions button { font: inherit; padding: 6px 18px; border-radius: 6px; border: 1px solid rgba(236, 230, 214, 0.35); background: rgba(255, 255, 255, 0.08); color: inherit; cursor: pointer; min-height: 40px; }
+.monster-battle .pb-orb { display: none; }

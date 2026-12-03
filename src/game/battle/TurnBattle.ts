@@ -130,7 +130,10 @@ export class TurnBattle {
 
   constructor(private readonly screen: BattleScreen, private readonly host: BattleHost) {}
 
-  get active(): boolean { return this.phase !== 'off'; }
+  /** Another kind of battle on this screen (Update 166: a monster battle) runs through here, so the field freezes and events wait while it's on. */
+  external: { readonly active: boolean; update(dt: number): void; abort(): void } | null = null;
+
+  get active(): boolean { return this.phase !== 'off' || !!this.external?.active; }
 
   /** This battle's own rules (a scripted battle): whether the party may run. */
   rules: { canRun?: boolean } = {};
@@ -223,6 +226,7 @@ export class TurnBattle {
   private otherSide(b: Battler): Battler[] { return b.side === 'party' ? this.foes : this.party; }
 
   update(dt: number): void {
+    if (this.external?.active) { this.external.update(dt); return; }
     if (this.phase === 'off') return;
     this.screen.update(dt);
     this.lowHpAlarm(dt);
@@ -1410,6 +1414,7 @@ export class TurnBattle {
 
   /** Abandon the battle at once (quitting to the title, loading a save): nothing is handed out. */
   abort(): void {
+    this.external?.abort();
     if (this.phase === 'off') return;
     this.clearWeather();
     this.phase = 'off';

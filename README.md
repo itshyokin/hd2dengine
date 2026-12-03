@@ -1120,6 +1120,47 @@ every project. The game that was here before projects is the first one, **Titama
 - **Saves and settings are kept apart for each project**, so one game's save never loads in another. Titamas keeps the
   saves, settings and achievements it already had.
 
+### Monster collecting (Update 166)
+
+An add-on for creature-collecting games, off unless a project turns it on: **Database → System → Monster collecting**.
+With it off the game plays as it always has (its monster data is kept, just not used).
+
+When it's on:
+- **New tabs in the Database** (a Monsters group):
+  - **Creatures**: name, one or two types, the six base stats (HP, Attack, Defense, Sp. Atk, Sp. Def, Speed, with bars),
+    catch rate (3 hard to 255 easy), base EXP, the moves it learns at each level, and its front and back pictures.
+    A picture is a PNG of its own, or a box cut from a sheet (Choose picture… with a big sheet, or Cut from a sheet…,
+    then drag over the creature). With no picture it gets a placeholder drawn in its types' colours; with no back
+    picture, its front mirrored. Sheets you don't have the rights to are for trying things out only: keep them out of
+    a public repository.
+  - **Moves**: type, Physical / Special / Status, power, accuracy (0: never misses), PP, priority; status moves raise or
+    lower a stat by stages (Growl lowers the foe's Attack by 1).
+  - **Types**: names and colours, and the **type chart**: tap a square to cycle ×1 (blank), ×2, ×½ and ×0.
+  - **Encounters**: the wild creatures on each map (levels and how often each appears) and the chance a step in tall
+    grass starts a battle (12% by default).
+  - **Monster setup**: the starters and their level, the line after choosing (`{name}` is the player's name), the
+    items that catch creatures, and what the Care Center tops the bag up to.
+- **Wild creatures** come out of tall grass (grass props that rustle) on maps with an encounter table; never in safe
+  zones.
+- **Battles** are 1 vs 1 on the battle screen's Pocket Handheld layout: **Fight** (four moves with PP), **Bag**
+  (throw a catching item at a wild creature, or a Potion to heal one), **Team** (switch; a turn) and **Run** (wild
+  only). Damage, type matchups, critical hits, stat stages and EXP work as in the classic handheld games. Beaten
+  creatures give EXP to every creature that fought; levelling up can teach a move (with four known, pick one to forget
+  or skip it).
+- **Catching**: the orb wobbles up to three times; harder with a low catch rate and full health. A caught creature can
+  be given a nickname, then joins the team (six at most) or goes to storage.
+- **Losing** (every creature fainted): back to the last Care Center used, everyone healed.
+- **The Party menu becomes the Team**: each creature's stats and moves, Lead the team, Send to storage, and Storage
+  (bring one back onto the team).
+- **A new game** asks the player to choose a starter first.
+- **The Monster event command** (only listed while it's on):
+  - **Care Center**: heals every creature, tops up the bag, and makes this the place a lost battle sends you.
+  - **Trainer battle**: the trainer's name and team (up to six, with levels). **Sight**: they spot the player that many
+    tiles straight ahead and their event starts by itself. **Beaten switch**: turned on when won, so they don't fight
+    again (use it as a page condition for what they say afterwards). No running; losing sends you to the Care Center.
+  - **Give a creature** (level, nickname) and **Choose a starter** (for your own intro scene).
+- The team and storage are kept in the save.
+
 ### Saving, loading and respawn points
 
 - **Saving**: from the pause menu's Save / Load. There are 3 save

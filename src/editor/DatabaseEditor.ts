@@ -1,4 +1,5 @@
 import { partyLayoutSection } from './PartyLayoutEditor';
+import { MONSTER_TABS, type MonsterTab, cleanMonsters, isMonsterTab, monsterTab, monsterWork, systemSection } from './MonsterEditor';
 import { FIELD_USE_NAMES, POWER_NAMES } from '../world/items';
 import { FIELD_POWERS, FIELD_USES } from '../world/types';
 import { organizeForm } from './formLayout';
@@ -80,7 +81,7 @@ const COSTS: [keyof PlayerConfig['cost'], string, string][] = [
   ['run', 'Run', 'per second'], ['jump', 'Jump', 'per jump'], ['climb', 'Climb', 'per second'], ['swim', 'Swim', 'per second'],
 ];
 
-export type DbTab = 'player' | 'heroes' | 'characters' | 'items' | 'materials' | 'weapons' | 'gear' | 'shards' | 'keyItems' | 'inventory' | 'quests' | 'combat' | 'enemies' | 'troops' | 'skills' | 'spells' | 'additions' | 'classes' | 'audio' | 'time' | 'saving' | 'menus' | 'credits' | 'achievements' | 'markers' | 'textColors' | 'messageStyles' | 'climate' | 'mapThemes' | 'horses' | 'camera' | 'stats' | 'tutorials' | 'relations' | 'roleplay' | 'globals' | 'genders';
+export type DbTab = 'player' | 'heroes' | 'characters' | 'items' | 'materials' | 'weapons' | 'gear' | 'shards' | 'keyItems' | 'inventory' | 'quests' | 'combat' | 'enemies' | 'troops' | 'skills' | 'spells' | 'additions' | 'classes' | 'audio' | 'time' | 'saving' | 'menus' | 'credits' | 'achievements' | 'markers' | 'textColors' | 'messageStyles' | 'climate' | 'mapThemes' | 'horses' | 'camera' | 'stats' | 'tutorials' | 'relations' | 'roleplay' | 'globals' | 'genders' | 'system' | MonsterTab;
 
 /** The tabs, in groups, each with an icon (its name shows as a tooltip and beside the icons). */
 const DB_GROUPS: [string, [DbTab, string, string][]][] = [
@@ -90,9 +91,16 @@ const DB_GROUPS: [string, [DbTab, string, string][]][] = [
   ['Items', [['items', 'Items', 'potion'], ['materials', 'Materials', 'ore'], ['weapons', 'Weapons', 'sword'], ['gear', 'Gear: armor, shields, accessories', 'armor'], ['shards', 'Shards: spells and element stones', 'gem'], ['keyItems', 'Key items', 'key'], ['inventory', 'Starting inventory', 'bag']]],
   ['Story', [['quests', 'Quests', 'scroll'], ['achievements', 'Achievements', 'trophy'], ['tutorials', 'Tutorials', 'bubble'], ['globals', 'Global events', 'globe']]],
   ['World', [['camera', 'View & camera', 'eye'], ['time', 'Time & seasons', 'clock'], ['climate', 'Weather & temperature', 'cloud'], ['mapThemes', 'Map themes', 'mountain'], ['markers', 'Map markers', 'pin'], ['horses', 'Travel: horses and griffins', 'horse']]],
-  ['Game', [['stats', 'Stat order', 'bars'], ['menus', 'Title & menus', 'menu'], ['messageStyles', 'Text boxes', 'bubble'], ['textColors', 'Text colours', 'palette'], ['audio', 'Audio', 'note'], ['saving', 'Saving', 'disk'], ['credits', 'Credits', 'heart']]],
+  ['Game', [['stats', 'Stat order', 'bars'], ['menus', 'Title & menus', 'menu'], ['messageStyles', 'Text boxes', 'bubble'], ['textColors', 'Text colours', 'palette'], ['audio', 'Audio', 'note'], ['saving', 'Saving', 'disk'], ['system', 'System', 'cog'], ['credits', 'Credits', 'heart']]],
+  ['Monsters', MONSTER_TABS],
 ];
 const ICON_PATHS: Record<string, string> = {
+  cog: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+  paw: '<circle cx="12" cy="15" r="4"/><circle cx="6" cy="9" r="2"/><circle cx="10" cy="5" r="2"/><circle cx="14" cy="5" r="2"/><circle cx="18" cy="9" r="2"/>',
+  bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  chart: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
+  grass: '<path d="M4 21c1-5 1-9 0-13M8 21c0-6 1-10 4-14M12 21c0-5-1-9-3-12M16 21c0-6 1-10 4-13M20 21c-1-4-2-7-4-9"/>',
+  star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
   person: '<circle cx="12" cy="7" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
   horse: '<path d="M5 20v-6l2-4h7l3-5 2 1-1 3 2 2-1 2-2-1-1 2v6M7 20v-4M14 20v-4"/><path d="M15 5l1-2"/>',
   shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
@@ -151,6 +159,7 @@ export function openDatabase(store: EditorStore, startTab: DbTab = 'player'): vo
   const cam: OverworldCamera = JSON.parse(JSON.stringify(store.db.overworldCamera ?? {})) as OverworldCamera;
   let onTop = !!store.db.charactersOnTop;
   let view2d = store.db.viewMode === '2d', playerLayer = store.db.playerLayer ?? 10, gridMove = !!store.db.gridMove2D, freeCam = !!store.db.freeCamera25D, cam3d: 'orbit' | 'follow' = store.db.camera3d ?? 'orbit';
+  const mon = monsterWork(store);
   const saving = { anywhere: store.db.saving?.anywhere !== false, autosave: store.db.saving?.autosave !== false };
   const abilities = Object.fromEntries(ABILITIES.map((a) => [a, store.db.abilities?.[a] ?? true])) as Record<string, boolean>;
   const body = h('div', { class: 'db-editor' });
@@ -199,7 +208,8 @@ export function openDatabase(store: EditorStore, startTab: DbTab = 'player'): vo
   body.append(h('div', { class: 'db-tabbar' }, tabs, tabName), content);
   let shownTab: DbTab | null = null;
   const render = () => {
-    tabs.replaceChildren(...DB_GROUPS.map(([group, list]) => h('div', { class: 'db-tab-group', role: 'group', 'aria-label': group },
+    if (isMonsterTab(tab) && !mon.data.enabled) tab = 'system';
+    tabs.replaceChildren(...DB_GROUPS.filter(([g]) => g !== 'Monsters' || !!mon.data.enabled).map(([group, list]) => h('div', { class: 'db-tab-group', role: 'group', 'aria-label': group },
       h('span', { class: 'db-group-label' }, group),
       h('div', { class: 'db-group-icons' }, ...list.map(([id, label, icon]) => {
         const b = h('button', { type: 'button', role: 'tab', class: 'db-tab', title: label, 'aria-label': label, 'aria-selected': String(tab === id), onclick: () => { (document.activeElement as HTMLElement | null)?.blur?.(); tab = id; render(); } });
@@ -417,6 +427,8 @@ export function openDatabase(store: EditorStore, startTab: DbTab = 'player'): vo
     if (tab === 'inventory') { content.replaceChildren(...inventoryTab(store, work, render)); return; }
     if (tab === 'menus') { content.replaceChildren(...menusTab()); return; }
     if (tab === 'saving') { content.replaceChildren(...savingTab()); return; }
+    if (tab === 'system') { content.replaceChildren(systemSection(mon, render)); return; }
+    if (isMonsterTab(tab)) { content.replaceChildren(...monsterTab(tab, store, mon, render)); return; }
     if (tab === 'time') { content.replaceChildren(...timeTab()); return; }
     if (tab === 'camera') { content.replaceChildren(...cameraTab()); return; }
     content.replaceChildren(
@@ -765,7 +777,8 @@ export function openDatabase(store: EditorStore, startTab: DbTab = 'player'): vo
       const statOut = statOrder.join() === DEFAULT_ATTR_ORDER.join() ? null : [...statOrder];
       const armorOut = JSON.stringify(work.armorTypes) === JSON.stringify(DEFAULT_ARMOR_TYPES) && !db.armorTypes ? null : work.armorTypes ?? null;
       const weaponOut = JSON.stringify(work.weaponTypes) === JSON.stringify(DEFAULT_WEAPON_TYPES) && !db.weaponTypes ? null : work.weaponTypes ?? null;
-      if (JSON.stringify(statOut) === JSON.stringify(db.statOrder ?? null) && JSON.stringify(armorOut) === JSON.stringify(db.armorTypes ?? null) && JSON.stringify(weaponOut) === JSON.stringify(db.weaponTypes ?? null) &&
+      const monOut = cleanMonsters(mon.data);
+      if (JSON.stringify(monOut) === JSON.stringify(db.monsters ?? null) && JSON.stringify(statOut) === JSON.stringify(db.statOrder ?? null) && JSON.stringify(armorOut) === JSON.stringify(db.armorTypes ?? null) && JSON.stringify(weaponOut) === JSON.stringify(db.weaponTypes ?? null) &&
         JSON.stringify(stats ?? null) === JSON.stringify(db.stats ?? null) && JSON.stringify(svOut) === JSON.stringify(db.saving ?? null) &&
         JSON.stringify(mOut ?? null) === JSON.stringify(db.menus ?? null) && gameTitle === db.title && JSON.stringify(tFinal) === JSON.stringify(db.time ?? null) &&
         JSON.stringify(Object.keys(ab).length ? ab : null) === JSON.stringify(db.abilities && Object.keys(db.abilities).length ? db.abilities : null) &&
@@ -789,6 +802,7 @@ export function openDatabase(store: EditorStore, startTab: DbTab = 'player'): vo
       if (svOut) db.saving = C(svOut); else delete db.saving;
       if (mOut) db.menus = C(mOut); else delete db.menus;
       db.title = gameTitle;
+      if (monOut) db.monsters = C(monOut); else delete db.monsters;
       if (tFinal) db.time = C(tFinal); else delete db.time;
       if (camOut) db.overworldCamera = C(camOut); else delete db.overworldCamera;
       if (onTop) db.charactersOnTop = true; else delete db.charactersOnTop;

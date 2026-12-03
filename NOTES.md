@@ -414,6 +414,17 @@ decide things; the tablet editor keeps working.
         `moveLegacyChanges` moves old data/ and assets/ tablet changes into Titamas, `syncScope` limits Push / Pull
         and the zips to the open project; build writes each project's data/maps.json and data/files.json.
         Next (step 2): monster collecting as an add-on behind a Database → System switch.
+  - [x] Update 166 (Dec 3): **Monster collecting add-on** (step 2 of the Pocket Pals plan). Database → System →
+        Monster collecting (`db.monsters.enabled`; off by default, other projects unchanged). src/game/monsters/:
+        data.ts, rules.ts (pure; Gen 2-style damage, type chart, crits, stat stages, catch shakes, EXP shared by those
+        who fought, learnsets), art.ts (sheet regions, mirrored fronts, placeholder creatures), MonsterBattle.ts (1 vs 1
+        on BattleScreen pocket: Fight / Bag / Team / Run, forced switch, learn-or-forget), MonsterGame.ts (collection
+        save, tall grass via rustlers, encounterRate % per new tile, trainer sight, Care Center + top-up, black-out to
+        the last Care Center, nickname box, Team / Storage menu). TurnBattle.external hook; Command 'monster'; new game
+        queues the starter choice. Editor: MonsterEditor.ts (System, Creatures, Moves, Types + chart, Encounters,
+        Monster setup); CommandEditor 'monster' form (listed only while on).
+        Later: a 3D battle stage for creatures, evolution, status conditions (poison, sleep…), held items, a dex screen.
+        Next (step 3): the Pocket Pals project (data, maps, trainers, Care Center).
   - [x] Update 164: Game.overworldCam clamps 0–90 / 1–CAM_MAX_DISTANCE (150) / 1–150 (applyFov caps 170); camera.far
         follows the distance. freeCam { yaw, pitch, dist } (NaN until first used: the Database camera), freeCamOn (3D
         view, not w3 / stage / title / flight), camPitch / camDist, turnFreeCam / zoomFreeCam, lookScale (Settings
