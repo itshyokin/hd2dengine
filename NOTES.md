@@ -414,6 +414,9 @@ decide things; the tablet editor keeps working.
         `moveLegacyChanges` moves old data/ and assets/ tablet changes into Titamas, `syncScope` limits Push / Pull
         and the zips to the open project; build writes each project's data/maps.json and data/files.json.
         Next (step 2): monster collecting as an add-on behind a Database → System switch.
+  - [x] Update 171 (Dec 7): **Keys and no stat setup.** Input `codeOf` (key name / keyCode when `code` is empty or
+        Unidentified, as Android keyboards send Enter / Space / Backspace); a non-repeat keydown always presses (no
+        stuck keys); NumpadEnter = Enter. Leanne: main hero `creation.enabled: false`.
   - [x] Update 170 (Dec 7): **Playtest fixes 2.** PlayerMotion `landed` / `halt`: grid checks (trainer sight, grass)
         use the tile reached last and stop the hero on it. MenuConfig `hudOff` (gold, minimap, run, jump,
         playtestPanel; body.hud-off-*). Pocket text box stretches to the commands; no caption with four commands.

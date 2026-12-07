@@ -130,7 +130,10 @@
       "id": "hero",
       "name": "Leanne",
       "look": "hero",
-      "setupStats": false
+      "setupStats": false,
+      "creation": {
+        "enabled": false
+      }
     }
   ],
   "items": [

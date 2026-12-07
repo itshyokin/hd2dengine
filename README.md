@@ -1180,6 +1180,9 @@ When it's on:
 - **Move animations**: Moves → **Animation**: Lunge, String (String Shot), Orb, Beam, Leaves, Flames, Bubbles,
   Lightning, Falling rocks, Wind, Glow or None. Automatic: physical moves lunge, special moves throw an orb in their
   type's colour, status moves glow. The hit lands when the effect arrives.
+- **Update 171**: Leanne has no stat setup at New Game (Database → Heroes → the main hero → "The player sets up the
+  hero's stats after New Game" is off): creatures fight, not the hero. Keyboards that send Enter, Space or Backspace
+  without a key code (Android tablets) work, and a key whose release was missed no longer stays stuck.
 - **Update 170**: Automatic move animations go by type too (grass: leaves, fire: flames, water: bubbles, electric:
   lightning, rock / ground: rocks, flying: wind, a bug's status move: string). String Shot sprays silk and wraps the
   target; Leafage fans sharp leaves that slice in. With grid movement a trainer's sight and tall grass count only

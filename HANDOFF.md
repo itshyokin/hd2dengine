@@ -15,6 +15,8 @@ bumping into (or striking) a foe starts a battle. It builds to standalone HTML f
 - `HANDOFF.md`: this file.
 
 ## Pick up here (state as of Oct 25 evening: Updates 115–136 done (Oct 25 list finished; 135: prop collision grid Width × Height; 136: Sign text boxes with a window colour); next: the older Future list, planned with the owner)
+- **Update 171 (Dec 7)**: keyboard fallback for keys without a code (Input `codeOf`; Android tablets) and no stuck
+  keys; Leanne's stat setup at New Game off.
 - **Update 170 (Dec 7): playtest fixes 2**: grid-tile trainer sight (PlayerMotion `landed` / `halt`), Database →
   Menus → HUD → Never show (`menus.hudOff`), wider battle text box, move animations by type (`autoFx`) with new String
   Shot and Leafage, characters' depth pull against walls (`userData.hdPull` in lean.ts).
