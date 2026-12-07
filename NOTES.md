@@ -414,6 +414,11 @@ decide things; the tablet editor keeps working.
         `moveLegacyChanges` moves old data/ and assets/ tablet changes into Titamas, `syncScope` limits Push / Pull
         and the zips to the open project; build writes each project's data/maps.json and data/files.json.
         Next (step 2): monster collecting as an add-on behind a Database → System switch.
+  - [x] Update 167 (Dec 7): **Leanne project (Pocket Pals)**, step 3. public/projects/leanne: Database (types, chart,
+        7 creatures, 19 moves, starters, Capture Orb / Potion, start 5 orbs + 3 potions, Care top-up 10 / 5; hero
+        Leanne, no stat setup) and map001 Willowby Town & Route 1 (season summer). GameEvent walkTo (spotted trainers
+        walk up); body.monsters-on hides the hero HUD.
+        Next: name / look choice on a new game, building interiors (Care Center, Home, Lab), Route 2, real art.
   - [x] Update 166 (Dec 3): **Monster collecting add-on** (step 2 of the Pocket Pals plan). Database → System →
         Monster collecting (`db.monsters.enabled`; off by default, other projects unchanged). src/game/monsters/:
         data.ts, rules.ts (pure; Gen 2-style damage, type chart, crits, stat stages, catch shakes, EXP shared by those

@@ -1156,10 +1156,18 @@ When it's on:
 - **The Monster event command** (only listed while it's on):
   - **Care Center**: heals every creature, tops up the bag, and makes this the place a lost battle sends you.
   - **Trainer battle**: the trainer's name and team (up to six, with levels). **Sight**: they spot the player that many
-    tiles straight ahead and their event starts by itself. **Beaten switch**: turned on when won, so they don't fight
+    tiles straight ahead, walk up to them, and their event starts by itself. **Beaten switch**: turned on when won, so they don't fight
     again (use it as a page condition for what they say afterwards). No running; losing sends you to the Care Center.
   - **Give a creature** (level, nickname) and **Choose a starter** (for your own intro scene).
 - The team and storage are kept in the save.
+- The hero's own HUD (health / magic / EXP bars, stamina, weapons and quick slots) is hidden: creatures fight instead.
+
+**Leanne** (`public/projects/leanne/`, Update 167) is the Pocket Pals game: monster collecting on, the 7 creatures,
+19 moves and 8 types, starters Sprigling / Emberpup / Puddlefin, Capture Orbs and Potions, and its first map,
+**Willowby Town & Route 1** (summer all year): Home, a Care Center (talk at its door to heal), a Lab ("closed today"),
+a sign, a kid, tall grass with Buzzlet, Hootle, Voltail and Pebblit, a pond, and Bug Fan Lin, a trainer who spots you
+from four tiles. Play it with `index.html?project=leanne`, or open it from Toolbar → Project.
+
 
 ### Saving, loading and respawn points
 

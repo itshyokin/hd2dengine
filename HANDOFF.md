@@ -15,6 +15,12 @@ bumping into (or striking) a foe starts a battle. It builds to standalone HTML f
 - `HANDOFF.md`: this file.
 
 ## Pick up here (state as of Oct 25 evening: Updates 115–136 done (Oct 25 list finished; 135: prop collision grid Width × Height; 136: Sign text boxes with a window colour); next: the older Future list, planned with the owner)
+- **Update 167 (Dec 7): the Leanne project (Pocket Pals)**, step 3 of POCKET_PALS.md: `public/projects/leanne/`
+  with all the starting data and map001 "Willowby Town & Route 1" (built from js/world/map.js of the prototype:
+  buildings, pond, tall grass, sign, kid, Care Center door event, Lab door, trainer Lin with sight 4 and switch
+  `beat_lin`). Engine: spotted trainers walk up (GameEvent `walkTo` / `moved`; Game `spotting` holds the hero), the
+  hero's HUD is hidden while monster collecting is on (body.monsters-on). Not yet: name and look choice at a new game,
+  interiors, more routes. Checked in the browser (starter, spotting and walk-up, trainer battle, Care Center).
 - **Update 166 (Dec 3): Monster collecting add-on** (step 2 of POCKET_PALS.md). Off unless Database → System →
   Monster collecting is on (`db.monsters.enabled`); with it off nothing changes. Code in `src/game/monsters/`:
   `data.ts` (types: species, moves, type chart, encounters, starters; the save's `CollectionData`), `rules.ts` (pure

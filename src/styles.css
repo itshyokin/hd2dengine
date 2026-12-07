@@ -2518,3 +2518,6 @@ body:has(.controls-screen:not([hidden])) .menu { visibility: hidden; }
 .monster-name-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
 .monster-name-actions button { font: inherit; padding: 6px 18px; border-radius: 6px; border: 1px solid rgba(236, 230, 214, 0.35); background: rgba(255, 255, 255, 0.08); color: inherit; cursor: pointer; min-height: 40px; }
 .monster-battle .pb-orb { display: none; }
+/* Monster collecting on (Update 167): the hero's own bars, party slots, stamina, weapons and quick slots aren't used. */
+body.monsters-on .hud-top, body.monsters-on .hud-party, body.monsters-on .hud-stamina, body.monsters-on .hud-xp,
+body.monsters-on .hud-weapons, body.monsters-on .hud-quick, body.monsters-on .hud-ring { display: none !important; }

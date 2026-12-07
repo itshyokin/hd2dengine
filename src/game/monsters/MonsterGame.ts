@@ -73,6 +73,7 @@ export class MonsterGame {
     this.rules = new MonsterRules(this.data);
     this.art = new CreatureArt(this.data.types, this.host.resolve);
     this.battle = this.makeBattle();
+    document.body.classList.toggle('monsters-on', this.on);
     if (this.on) await this.art.preload(this.data.species);
   }
 
@@ -209,7 +210,7 @@ export class MonsterGame {
    * A trainer (an event whose page has a Monster → Trainer battle with Sight) facing the player within that many
    * tiles, not beaten yet: their event runs (the challenge). Returns the event to run.
    */
-  spot<E extends { x: number; z: number; page: { commands: Command[] } | null; character: { dir: Dir } | null; onMap: boolean }>(events: E[], px: number, pz: number): E | null {
+  spot<E extends { x: number; z: number; page: { commands: Command[] } | null; character: { dir: Dir } | null; onMap: boolean }>(events: E[], px: number, pz: number): { ev: E; tx: number; tz: number } | null {
     if (!this.on || !this.canFight()) return null;
     const tx = Math.floor(px), tz = Math.floor(pz);
     for (const ev of events) {
@@ -218,7 +219,8 @@ export class MonsterGame {
       if (!c || !(c.sight && c.sight > 0) || (c.beaten && this.host.switchOn(c.beaten))) continue;
       const ex = Math.floor(ev.x), ez = Math.floor(ev.z), dir = ev.character?.dir ?? 'down';
       const [dx, dz] = dir === 'up' ? [0, -1] : dir === 'down' ? [0, 1] : dir === 'left' ? [-1, 0] : [1, 0];
-      for (let k = 1; k <= c.sight; k++) if (ex + dx * k === tx && ez + dz * k === tz) return ev;
+      // They walk up to the tile next to the player.
+      for (let k = 1; k <= c.sight; k++) if (ex + dx * k === tx && ez + dz * k === tz) return { ev, tx: ex + dx * (k - 1), tz: ez + dz * (k - 1) };
     }
     return null;
   }

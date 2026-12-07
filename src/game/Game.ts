@@ -370,6 +370,8 @@ export class Game {
   private battle!: TurnBattle;
   /** Monster collecting (Update 166): on with Database → System → Monster collecting. */
   private monsters!: MonsterGame;
+  /** A trainer who spotted the hero, walking up (the hero waits). */
+  private spotting: GameEvent | null = null;
   /** Frames since the battle screen opened (the world behind stops being redrawn after a few). */
   private battleFrames = 0;
   /** A battle on a battle map: its 3D stage (its own scene), the map's lights and water, and the field's lighting to go back to. */
@@ -2166,6 +2168,7 @@ export class Game {
       if (auto) { auto.autoDone = true; this.runEvent(auto); }
       else if (this.timeWarp && this.timeWarp.pop < 0) this.player.animate(dt, false);
       else if (this.nextGlobal()) this.player.animate(dt, false);
+      else if (this.spotting) this.player.animate(dt, false);
       else {
         for (let k = 0; k < QUICK_SLOTS; k++) if (this.input.consume(`quick${k + 1}` as Action)) this.useQuick(k);
         this.updatePlayer(dt);
@@ -2946,7 +2949,7 @@ export class Game {
   /** Load a save: fade out, rebuild its map with everything as it was, fade in. */
   private loadSave(d: SaveData): void {
     this.battle.abort();
-    this.battleSound = null; this.outro = null;
+    this.battleSound = null; this.outro = null; this.spotting = null;
     // Loading from the pause menu's System tab: the pause menu goes first (it stayed on top while the scene faded).
     if (this.pauseShell.isOpen) this.closePause();
     // Loading from the title (Continue or Load Game) leaves the title: hero, status bars and camera come back,
@@ -5829,7 +5832,15 @@ export class Game {
     if (this.onTitle || this.transfer || this.dying || this.battle.active || this.battlePending || this.interpreter.running || this.battleGrace > 0 || !this.map) return;
     const p = this.player.position;
     const seen = this.monsters.spot(this.events, p.x, p.z);
-    if (seen) { this.runEvent(seen); return; }
+    if (seen) {
+      // Spotted: a sting, the hero stops, the trainer walks up, then their event (the challenge) runs.
+      this.spotting = seen.ev;
+      this.moveTarget = null;
+      this.audio.play('target');
+      this.player.faceToward(seen.ev.x + 0.5, seen.ev.z + 0.5);
+      seen.ev.walkTo(seen.tx, seen.tz, () => { this.spotting = null; this.runEvent(seen.ev); });
+      return;
+    }
     if (this.motion.swimming || this.motion.airborne || safeAt(this.mapData, p.x, p.z)) return;
     const k = Math.floor(p.z) * this.map.w + Math.floor(p.x);
     this.monsters.step(k, this.rustlers.has(k), this.mapName);
@@ -7349,7 +7360,7 @@ export class Game {
 
   private quitToTitle(): void {
     this.battle.abort();
-    this.battleSound = null; this.outro = null;
+    this.battleSound = null; this.outro = null; this.spotting = null;
     if (this.pauseShell.isOpen) this.closePause();
     this.menu.close();
     this.interpreter.stop();
