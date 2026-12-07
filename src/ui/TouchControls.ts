@@ -7,12 +7,21 @@ export class TouchControls {
   private readonly run: HTMLButtonElement;
   private readonly jump: HTMLButtonElement;
   private readonly ring: HTMLButtonElement;
+  /** Update 168: monster collecting's single ☰ Menu button, top right (mouse and touch; opens the Start menu). */
+  private readonly start = document.createElement('button');
 
   constructor(parent: HTMLElement, input: Input) {
     this.root.className = 'touch-controls';
     // Update 142: Party, Bag, Map and Settings buttons (a controller's X, B, Y and START).
     this.root.innerHTML = `<button type="button" class="touch-btn menu-btn" data-act="settings" aria-label="Settings">⚙</button><button type="button" class="touch-btn menu-btn" data-act="worldmap">Map</button><button type="button" class="touch-btn menu-btn" data-act="backpack">Bag</button><button type="button" class="touch-btn menu-btn" data-act="party">Party</button><button type="button" class="touch-btn run" aria-pressed="false">Run</button><button type="button" class="touch-btn jump">Jump</button><button type="button" class="touch-btn ring" hidden>Spell</button>`;
     parent.appendChild(this.root);
+    this.start.type = 'button';
+    this.start.className = 'start-btn';
+    this.start.setAttribute('aria-label', 'Menu');
+    this.start.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+    this.start.addEventListener('pointerdown', (e) => e.stopPropagation());
+    this.start.addEventListener('click', () => { this.start.blur(); input.press('settings'); });
+    parent.appendChild(this.start);
     this.run = this.root.querySelector('.run')!;
     this.jump = this.root.querySelector('.jump')!;
     this.ring = this.root.querySelector('.ring')!;
@@ -31,7 +40,7 @@ export class TouchControls {
     this.jump.addEventListener('pointerdown', () => { input.press('ok'); input.press('jump'); });
     this.ring.addEventListener('pointerdown', () => input.press('ring'));
     const coarse = matchMedia('(pointer: coarse)');
-    const show = () => (this.root.hidden = !coarse.matches || this.hiddenByGame);
+    const show = () => { this.root.hidden = !coarse.matches || this.hiddenByGame; this.start.hidden = this.hiddenByGame; };
     this.show = show;
     coarse.addEventListener?.('change', show);
     show();

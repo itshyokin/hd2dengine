@@ -7,9 +7,11 @@
  * Pull brings in what was pushed from elsewhere. If the same file was changed both here and on GitHub since the last
  * Pull or Push, nothing is overwritten until the player picks which to keep.
  *
- * The browser's files are laid out like public/ (data/…, assets/…); in the repository they're under public/.
+ * The browser's files are laid out like public/ (projects/<id>/data/…); in the repository they're under public/.
+ * Update 165: Push and Pull work on the project being edited (its folder, the projects list, and projects deleted here).
  */
-import { blobSha, changedFiles, readBased, readDeleted, readLocal, writeBased, writeDeleted, writeLocal } from './browserProject';
+import { currentProject } from '../shared/projects';
+import { blobSha, changedFiles, readBased, readDeleted, readLocal, syncScope, writeBased, writeDeleted, writeLocal } from './browserProject';
 
 export interface GitHubLink { owner: string; repo: string; branch: string; token: string }
 
@@ -90,7 +92,7 @@ function unbase64(b: string): Uint8Array {
 }
 
 const repoPath = (local: string) => `public/${local}`;
-const localPath = (repo: string) => (repo.startsWith('public/data/') || repo.startsWith('public/assets/') ? repo.slice('public/'.length) : null);
+const localPath = (repo: string) => (repo.startsWith('public/projects/') ? repo.slice('public/'.length) : null);
 
 /** The commit this device's changes sit on: the last Pull or Push, else the one the site was built from. */
 async function baseOf(): Promise<string | null> {
@@ -108,8 +110,9 @@ const setBase = (commit: string) => writeLocal(BASE_FILE, JSON.stringify({ commi
 async function changedOnGitHub(l: GitHubLink, from: string, to: string): Promise<Set<string> | null> {
   if (from === to) return new Set();
   try {
-    const c = await api<{ files?: { filename: string; previous_filename?: string }[] }>(l, `/compare/${from}...${to}`);
-    return new Set((c.files ?? []).flatMap((f) => [f.filename, ...(f.previous_filename ? [f.previous_filename] : [])]));
+    const c = await api<{ files?: { filename: string; previous_filename?: string; status?: string; changes?: number }[] }>(l, `/compare/${from}...${to}`);
+    // A file only moved (the project folders of Update 165): the site already serves it at its new place.
+    return new Set((c.files ?? []).filter((f) => !(f.status === 'renamed' && !f.changes)).flatMap((f) => [f.filename, ...(f.previous_filename ? [f.previous_filename] : [])]));
   } catch { return null; }
 }
 
@@ -134,14 +137,15 @@ export interface Pending { path: string; data: Uint8Array; sha: string; deleted?
 /** This device's files that differ from the repository's latest (what Push would send). */
 export async function pendingChanges(l: GitHubLink, tree?: Map<string, string>): Promise<Pending[]> {
   const t = tree ?? await treeOf(l, await headSha(l));
+  const scope = await syncScope(currentProject());
   const out: Pending[] = [];
-  for (const p of await changedFiles()) {
+  for (const p of (await changedFiles()).filter(scope)) {
     const f = await readLocal(p);
     if (!f) continue;
     const data = new Uint8Array(await f.arrayBuffer()), sha = await blobSha(data);
     if (t.get(repoPath(p)) !== sha) out.push({ path: p, data, sha });
   }
-  for (const p of await readDeleted()) if (t.has(repoPath(p)) && !out.some((o) => o.path === p)) out.push({ path: p, data: new Uint8Array(0), sha: '', deleted: true });
+  for (const p of (await readDeleted()).filter(scope)) if (t.has(repoPath(p)) && !out.some((o) => o.path === p)) out.push({ path: p, data: new Uint8Array(0), sha: '', deleted: true });
   return out;
 }
 
@@ -214,6 +218,9 @@ export async function pull(l: GitHubLink, resolve?: 'mine' | 'theirs', progress?
   let theirs = base ? await changedOnGitHub(l, base, head) : null;
   // Without a starting point: everything in the project that differs from GitHub's counts as theirs.
   if (!theirs) theirs = new Set([...tree.keys()].filter((p) => localPath(p)));
+  // Only the project being edited (and the projects list).
+  const scope = await syncScope(currentProject());
+  theirs = new Set([...theirs].filter((p) => { const lp = localPath(p); return !!lp && scope(lp); }));
   const pending = await pendingChanges(l, tree), mine = new Set(pending.map((m) => m.path)), based = await readBased();
   const gone = await readDeleted();
   const wanted = [...theirs].map((p) => ({ repo: p, local: localPath(p) })).filter((x): x is { repo: string; local: string } => !!x.local && tree.has(x.repo) && !gone.includes(x.local));

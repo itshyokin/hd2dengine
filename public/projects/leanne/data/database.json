@@ -1,0 +1,773 @@
+{
+  "title": "Pocket Pals",
+  "gridMove2D": true,
+  "menus": {
+    "hudOff": {
+      "gold": true,
+      "minimap": true,
+      "run": true,
+      "jump": true,
+      "playtestPanel": true
+    }
+  },
+  "startMap": "map001",
+  "start": {
+    "x": 15.5,
+    "z": 18.5,
+    "dir": "up"
+  },
+  "startHour": 10,
+  "player": "hero",
+  "characters": {
+    "hero": {
+      "name": "Leanne",
+      "palette": {
+        "hair": "#3a2a20",
+        "hairLight": "#6b5f58",
+        "hairDark": "#2c2018",
+        "skin": "#f2c9a0",
+        "skinShade": "#ceab88",
+        "eye": "#221a2a",
+        "tunic": "#d84a3a",
+        "tunicShade": "#ad3b2e",
+        "tunicLight": "#e06e61",
+        "belt": "#4a3a2a",
+        "buckle": "#e8c860",
+        "pants": "#34405a",
+        "pantsShade": "#2a3348",
+        "boot": "#3a2a22",
+        "cape": "#d84a3a",
+        "capeShade": "#ad3b2e"
+      }
+    },
+    "mom": {
+      "name": "Mom",
+      "palette": {
+        "hair": "#7a4a2a",
+        "hairLight": "#9b775f",
+        "hairDark": "#5c3820",
+        "skin": "#f2c9a0",
+        "skinShade": "#ceab88",
+        "eye": "#221a2a",
+        "tunic": "#7ab0d8",
+        "tunicShade": "#628dad",
+        "tunicLight": "#95c0e0",
+        "belt": "#4a3a2a",
+        "buckle": "#e8c860",
+        "pants": "#5a4a6a",
+        "pantsShade": "#483b55",
+        "boot": "#3a2a22",
+        "cape": "#7ab0d8",
+        "capeShade": "#628dad"
+      }
+    },
+    "kid": {
+      "name": "Kid",
+      "palette": {
+        "hair": "#7a4a2a",
+        "hairLight": "#9b775f",
+        "hairDark": "#5c3820",
+        "skin": "#f2c9a0",
+        "skinShade": "#ceab88",
+        "eye": "#221a2a",
+        "tunic": "#e05a8a",
+        "tunicShade": "#b3486e",
+        "tunicLight": "#e67ba1",
+        "belt": "#4a3a2a",
+        "buckle": "#e8c860",
+        "pants": "#3a3a5a",
+        "pantsShade": "#2e2e48",
+        "boot": "#3a2a22",
+        "cape": "#f2c23d",
+        "capeShade": "#c29b31"
+      }
+    },
+    "lin": {
+      "name": "Bug Fan Lin",
+      "palette": {
+        "hair": "#2a2420",
+        "hairLight": "#5f5b58",
+        "hairDark": "#201b18",
+        "skin": "#e8b88f",
+        "skinShade": "#c59c7a",
+        "eye": "#221a2a",
+        "tunic": "#f0e6a0",
+        "tunicShade": "#c0b880",
+        "tunicLight": "#f3ebb3",
+        "belt": "#4a3a2a",
+        "buckle": "#e8c860",
+        "pants": "#4a5a3a",
+        "pantsShade": "#3b482e",
+        "boot": "#3a2a22",
+        "cape": "#5aa14a",
+        "capeShade": "#48813b"
+      }
+    },
+    "nurse": {
+      "name": "Nurse Joy",
+      "palette": {
+        "hair": "#e07a9a",
+        "hairLight": "#e89bb3",
+        "hairDark": "#a85c74",
+        "skin": "#f6d2b4",
+        "skinShade": "#d1b299",
+        "eye": "#221a2a",
+        "tunic": "#ffffff",
+        "tunicShade": "#cccccc",
+        "tunicLight": "#ffffff",
+        "belt": "#4a3a2a",
+        "buckle": "#e8c860",
+        "pants": "#e2474b",
+        "pantsShade": "#b5393c",
+        "boot": "#3a2a22",
+        "cape": "#ffffff",
+        "capeShade": "#cccccc"
+      }
+    }
+  },
+  "heroes": [
+    {
+      "id": "hero",
+      "name": "Leanne",
+      "look": "hero",
+      "setupStats": false,
+      "creation": {
+        "enabled": false
+      }
+    }
+  ],
+  "items": [
+    {
+      "id": "capture_orb",
+      "name": "Capture Orb",
+      "description": "Throw it at a weakened wild creature to catch it.",
+      "kind": "consumable",
+      "icon": "builtin:orb",
+      "price": 200
+    },
+    {
+      "id": "potion",
+      "name": "Potion",
+      "description": "Heals a creature by 20 HP.",
+      "kind": "consumable",
+      "icon": "builtin:potion",
+      "price": 300,
+      "restore": {
+        "hp": 20
+      }
+    }
+  ],
+  "inventory": {
+    "startItems": [
+      {
+        "item": "capture_orb",
+        "count": 5
+      },
+      {
+        "item": "potion",
+        "count": 3
+      }
+    ]
+  },
+  "monsters": {
+    "enabled": true,
+    "types": [
+      {
+        "id": "normal",
+        "name": "Normal",
+        "color": "#a8a878"
+      },
+      {
+        "id": "fire",
+        "name": "Fire",
+        "color": "#f08030"
+      },
+      {
+        "id": "water",
+        "name": "Water",
+        "color": "#6890f0"
+      },
+      {
+        "id": "grass",
+        "name": "Grass",
+        "color": "#78c850"
+      },
+      {
+        "id": "electric",
+        "name": "Electric",
+        "color": "#f8d030"
+      },
+      {
+        "id": "bug",
+        "name": "Bug",
+        "color": "#a8b820"
+      },
+      {
+        "id": "rock",
+        "name": "Rock",
+        "color": "#b8a038"
+      },
+      {
+        "id": "flying",
+        "name": "Flying",
+        "color": "#a890f0"
+      }
+    ],
+    "chart": {
+      "normal": {
+        "rock": 0.5
+      },
+      "fire": {
+        "grass": 2,
+        "bug": 2,
+        "fire": 0.5,
+        "water": 0.5,
+        "rock": 0.5
+      },
+      "water": {
+        "fire": 2,
+        "rock": 2,
+        "water": 0.5,
+        "grass": 0.5
+      },
+      "grass": {
+        "water": 2,
+        "rock": 2,
+        "fire": 0.5,
+        "grass": 0.5,
+        "bug": 0.5,
+        "flying": 0.5
+      },
+      "electric": {
+        "water": 2,
+        "flying": 2,
+        "grass": 0.5,
+        "electric": 0.5
+      },
+      "bug": {
+        "grass": 2,
+        "fire": 0.5,
+        "flying": 0.5
+      },
+      "rock": {
+        "fire": 2,
+        "bug": 2,
+        "flying": 2
+      },
+      "flying": {
+        "grass": 2,
+        "bug": 2,
+        "electric": 0.5,
+        "rock": 0.5
+      }
+    },
+    "species": [
+      {
+        "id": "sprigling",
+        "name": "Sprigling",
+        "types": [
+          "grass"
+        ],
+        "base": {
+          "hp": 45,
+          "atk": 49,
+          "def": 49,
+          "spa": 65,
+          "spd": 65,
+          "spe": 45
+        },
+        "catchRate": 45,
+        "baseExp": 64,
+        "learnset": [
+          [
+            1,
+            "tackle"
+          ],
+          [
+            1,
+            "growl"
+          ],
+          [
+            5,
+            "leafage"
+          ],
+          [
+            12,
+            "harden"
+          ],
+          [
+            16,
+            "seedBurst"
+          ]
+        ]
+      },
+      {
+        "id": "emberpup",
+        "name": "Emberpup",
+        "types": [
+          "fire"
+        ],
+        "base": {
+          "hp": 39,
+          "atk": 60,
+          "def": 43,
+          "spa": 60,
+          "spd": 50,
+          "spe": 65
+        },
+        "catchRate": 45,
+        "baseExp": 64,
+        "learnset": [
+          [
+            1,
+            "scratch"
+          ],
+          [
+            1,
+            "leer"
+          ],
+          [
+            5,
+            "ember"
+          ],
+          [
+            12,
+            "quickStrike"
+          ],
+          [
+            16,
+            "flameDash"
+          ]
+        ]
+      },
+      {
+        "id": "puddlefin",
+        "name": "Puddlefin",
+        "types": [
+          "water"
+        ],
+        "base": {
+          "hp": 44,
+          "atk": 48,
+          "def": 65,
+          "spa": 50,
+          "spd": 64,
+          "spe": 43
+        },
+        "catchRate": 45,
+        "baseExp": 64,
+        "learnset": [
+          [
+            1,
+            "tackle"
+          ],
+          [
+            1,
+            "harden"
+          ],
+          [
+            5,
+            "bubble"
+          ],
+          [
+            12,
+            "growl"
+          ],
+          [
+            16,
+            "aquaTail"
+          ]
+        ]
+      },
+      {
+        "id": "buzzlet",
+        "name": "Buzzlet",
+        "types": [
+          "bug"
+        ],
+        "base": {
+          "hp": 40,
+          "atk": 35,
+          "def": 40,
+          "spa": 30,
+          "spd": 30,
+          "spe": 50
+        },
+        "catchRate": 255,
+        "baseExp": 40,
+        "learnset": [
+          [
+            1,
+            "tackle"
+          ],
+          [
+            1,
+            "silkShot"
+          ],
+          [
+            6,
+            "bugBite"
+          ]
+        ]
+      },
+      {
+        "id": "hootle",
+        "name": "Hootle",
+        "types": [
+          "normal",
+          "flying"
+        ],
+        "base": {
+          "hp": 40,
+          "atk": 45,
+          "def": 40,
+          "spa": 35,
+          "spd": 35,
+          "spe": 56
+        },
+        "catchRate": 255,
+        "baseExp": 50,
+        "learnset": [
+          [
+            1,
+            "tackle"
+          ],
+          [
+            1,
+            "growl"
+          ],
+          [
+            5,
+            "peck"
+          ],
+          [
+            9,
+            "gust"
+          ],
+          [
+            13,
+            "quickStrike"
+          ]
+        ]
+      },
+      {
+        "id": "voltail",
+        "name": "Voltail",
+        "types": [
+          "electric"
+        ],
+        "base": {
+          "hp": 35,
+          "atk": 50,
+          "def": 35,
+          "spa": 50,
+          "spd": 45,
+          "spe": 80
+        },
+        "catchRate": 120,
+        "baseExp": 60,
+        "learnset": [
+          [
+            1,
+            "quickStrike"
+          ],
+          [
+            1,
+            "growl"
+          ],
+          [
+            5,
+            "zap"
+          ],
+          [
+            10,
+            "spark"
+          ]
+        ]
+      },
+      {
+        "id": "pebblit",
+        "name": "Pebblit",
+        "types": [
+          "rock"
+        ],
+        "base": {
+          "hp": 50,
+          "atk": 65,
+          "def": 80,
+          "spa": 30,
+          "spd": 40,
+          "spe": 20
+        },
+        "catchRate": 190,
+        "baseExp": 60,
+        "learnset": [
+          [
+            1,
+            "tackle"
+          ],
+          [
+            1,
+            "harden"
+          ],
+          [
+            6,
+            "pebbleToss"
+          ]
+        ]
+      }
+    ],
+    "moves": [
+      {
+        "id": "tackle",
+        "name": "Tackle",
+        "type": "normal",
+        "category": "physical",
+        "power": 40,
+        "accuracy": 100,
+        "pp": 35
+      },
+      {
+        "id": "scratch",
+        "name": "Scratch",
+        "type": "normal",
+        "category": "physical",
+        "power": 40,
+        "accuracy": 100,
+        "pp": 35
+      },
+      {
+        "id": "quickStrike",
+        "name": "Quick Strike",
+        "type": "normal",
+        "category": "physical",
+        "power": 40,
+        "accuracy": 100,
+        "pp": 30,
+        "priority": 1
+      },
+      {
+        "id": "growl",
+        "name": "Growl",
+        "type": "normal",
+        "category": "status",
+        "power": 0,
+        "accuracy": 100,
+        "pp": 40,
+        "effect": {
+          "target": "foe",
+          "stat": "atk",
+          "stages": -1
+        }
+      },
+      {
+        "id": "harden",
+        "name": "Harden",
+        "type": "normal",
+        "category": "status",
+        "power": 0,
+        "accuracy": 100,
+        "pp": 30,
+        "effect": {
+          "target": "self",
+          "stat": "def",
+          "stages": 1
+        }
+      },
+      {
+        "id": "leer",
+        "name": "Leer",
+        "type": "normal",
+        "category": "status",
+        "power": 0,
+        "accuracy": 100,
+        "pp": 30,
+        "effect": {
+          "target": "foe",
+          "stat": "def",
+          "stages": -1
+        }
+      },
+      {
+        "id": "ember",
+        "name": "Ember",
+        "type": "fire",
+        "category": "special",
+        "power": 40,
+        "accuracy": 100,
+        "pp": 25,
+        "fx": "flames"
+      },
+      {
+        "id": "flameDash",
+        "name": "Flame Dash",
+        "type": "fire",
+        "category": "physical",
+        "power": 65,
+        "accuracy": 95,
+        "pp": 15,
+        "fx": "flames"
+      },
+      {
+        "id": "bubble",
+        "name": "Bubble",
+        "type": "water",
+        "category": "special",
+        "power": 40,
+        "accuracy": 100,
+        "pp": 30,
+        "fx": "bubbles"
+      },
+      {
+        "id": "aquaTail",
+        "name": "Splash Tail",
+        "type": "water",
+        "category": "physical",
+        "power": 65,
+        "accuracy": 95,
+        "pp": 15,
+        "fx": "bubbles"
+      },
+      {
+        "id": "leafage",
+        "name": "Leafage",
+        "type": "grass",
+        "category": "physical",
+        "power": 40,
+        "accuracy": 100,
+        "pp": 25,
+        "fx": "leaves"
+      },
+      {
+        "id": "seedBurst",
+        "name": "Seed Burst",
+        "type": "grass",
+        "category": "special",
+        "power": 65,
+        "accuracy": 95,
+        "pp": 15,
+        "fx": "leaves"
+      },
+      {
+        "id": "spark",
+        "name": "Spark",
+        "type": "electric",
+        "category": "physical",
+        "power": 45,
+        "accuracy": 100,
+        "pp": 25,
+        "fx": "sparks"
+      },
+      {
+        "id": "zap",
+        "name": "Zap",
+        "type": "electric",
+        "category": "special",
+        "power": 40,
+        "accuracy": 100,
+        "pp": 30,
+        "fx": "sparks"
+      },
+      {
+        "id": "bugBite",
+        "name": "Nibble",
+        "type": "bug",
+        "category": "physical",
+        "power": 40,
+        "accuracy": 100,
+        "pp": 25
+      },
+      {
+        "id": "silkShot",
+        "name": "Silk Shot",
+        "type": "bug",
+        "category": "status",
+        "power": 0,
+        "accuracy": 95,
+        "pp": 30,
+        "effect": {
+          "target": "foe",
+          "stat": "spe",
+          "stages": -1
+        },
+        "fx": "string"
+      },
+      {
+        "id": "pebbleToss",
+        "name": "Pebble Toss",
+        "type": "rock",
+        "category": "physical",
+        "power": 50,
+        "accuracy": 90,
+        "pp": 15,
+        "fx": "rocks"
+      },
+      {
+        "id": "gust",
+        "name": "Gust",
+        "type": "flying",
+        "category": "special",
+        "power": 40,
+        "accuracy": 100,
+        "pp": 35,
+        "fx": "wind"
+      },
+      {
+        "id": "peck",
+        "name": "Peck",
+        "type": "flying",
+        "category": "physical",
+        "power": 35,
+        "accuracy": 100,
+        "pp": 35
+      }
+    ],
+    "encounters": {
+      "map001": [
+        {
+          "species": "buzzlet",
+          "min": 2,
+          "max": 4,
+          "weight": 35
+        },
+        {
+          "species": "hootle",
+          "min": 2,
+          "max": 4,
+          "weight": 35
+        },
+        {
+          "species": "voltail",
+          "min": 3,
+          "max": 5,
+          "weight": 15
+        },
+        {
+          "species": "pebblit",
+          "min": 3,
+          "max": 5,
+          "weight": 15
+        }
+      ]
+    },
+    "starters": [
+      "sprigling",
+      "emberpup",
+      "puddlefin"
+    ],
+    "intro": "Welcome to Willowby, {name}!",
+    "captureItems": [
+      "capture_orb"
+    ],
+    "careTopUp": [
+      {
+        "item": "capture_orb",
+        "count": 10
+      },
+      {
+        "item": "potion",
+        "count": 5
+      }
+    ]
+  }
+}

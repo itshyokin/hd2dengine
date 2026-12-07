@@ -1,6 +1,6 @@
 /**
  * Imported props: loading them with the project, and saving, replacing or deleting them.
- * Images go to public/assets/props/ and the list to public/data/assets.json, saved straight away
+ * Images go to the project's assets/props/ and the list to its data/assets.json (public/projects/<id>/), saved straight away
  * (an import isn't part of the map's undo history).
  */
 import { formatAssets } from '../shared/dataFiles';
@@ -76,7 +76,7 @@ export async function commitProp(store: EditorStore, def: PropDef, images: PropI
   store.setAssets(next);
   if (!persistent) {
     toast(p.canSave
-      ? 'Imported for this session only. Pick the project folder itself (not public/data) to keep imported props.'
+      ? 'Imported for this session only. Pick the engine folder itself to keep imported props.'
       : 'Imported for this session only. Open the editor from your project to keep imported props.');
   } else toast(`Saved “${def.name}” to assets/props/`);
   return true;

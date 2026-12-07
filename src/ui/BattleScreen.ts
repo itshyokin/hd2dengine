@@ -648,6 +648,14 @@ export class BattleScreen {
   }
 
   /** A party member swapped in where another stood: their picture, card and row take the old one's place. */
+  /** Update 169: a fighter's picture, its whole element and its info block, for animations drawn over the battle. */
+  parts(key: string): { el: HTMLElement; pic: HTMLCanvasElement; block: HTMLElement } | null {
+    const f = this.fighters.get(key);
+    return f ? { el: f.el, pic: f.img, block: f.pb.el } : null;
+  }
+  /** The battle screen's element (animations are drawn in it). */
+  get element(): HTMLElement { return this.root; }
+
   replaceFighter(oldKey: string, v: FighterView): void {
     const old = this.fighters.get(oldKey);
     if (!old) return;
@@ -1074,6 +1082,8 @@ export class BattleScreen {
     this.cmdEl.hidden = false;
     this.cmdTitle.textContent = m.title;
     this.cmdEl.classList.toggle('bar', !!m.bar);
+    // Update 168: four commands (Fight, Bag, Team, Run) make a 2 × 2 grid.
+    this.cmdEl.classList.toggle('four', !!m.bar && m.items.length <= 4);
     this.root.classList.toggle('bar-mode', !!m.bar);
     this.root.classList.toggle('list-mode', !m.bar);
     // The Swap list (Update 125): compact rows that share the panel's height.
@@ -1221,7 +1231,7 @@ export class BattleScreen {
         m.hover?.(m.index);
       };
       // Pocket Handheld's commands are a 3 × 2 grid: up / down move a row.
-      const grid = m.bar && this.layout === 'pocket' ? 3 : 1;
+      const grid = m.bar && this.layout === 'pocket' ? (m.items.length <= 4 ? 2 : 3) : 1;
       if (i.consume('down')) step(grid); else if (m.bar && i.consume('right')) step(1);
       if (i.consume('up')) step(-grid); else if (m.bar && i.consume('left')) step(-1);
       if (i.consume('ok')) { const it = m.items[m.index]; if (it && !it.disabled) { uiSound('menuOk'); this.idle(); m.pick(m.index); } }

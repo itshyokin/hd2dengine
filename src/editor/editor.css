@@ -1043,3 +1043,36 @@ body.resizing-side { user-select: none; cursor: col-resize; }
 /* Update 163: edge shading in the Edge blending window. */
 .blend-shade { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 4px; display: flex; flex-direction: column; gap: 10px; }
 .blend-shade h4 { margin: 0; font-size: 13px; color: var(--muted); font-weight: 600; }
+
+/* Update 165: Project window: the list of projects (games) */
+.project-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.project-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px; background: rgba(255, 255, 255, 0.02); }
+.project-row.current { border-color: rgba(127, 211, 255, 0.35); background: rgba(127, 211, 255, 0.06); }
+.project-row-name code { font-size: 11px; opacity: 0.7; }
+.project-row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.project-open-tag { margin-left: 8px; font-size: 11px; color: var(--sky); text-transform: uppercase; letter-spacing: 0.06em; }
+
+/* Monster collecting (Update 166) */
+.monster-sprites { display: flex; flex-wrap: wrap; gap: 18px; }
+.monster-sprite { display: flex; flex-direction: column; gap: 8px; min-width: 220px; }
+.monster-pic-box { width: 120px; height: 120px; display: grid; place-items: center; background: repeating-conic-gradient(#2a3042 0 25%, #222838 0 50%) 0 0 / 16px 16px; border-radius: 8px; }
+.monster-pic { max-width: 112px; max-height: 112px; image-rendering: pixelated; width: 96px; height: auto; }
+.item-icon .monster-pic { width: 28px; max-width: 28px; max-height: 28px; }
+.monster-stats { display: grid; gap: 6px; max-width: 520px; }
+.monster-stat { display: grid; grid-template-columns: 80px 80px 1fr; gap: 10px; align-items: center; }
+.monster-bar { height: 10px; border-radius: 5px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.monster-bar > span { display: block; height: 100%; }
+.monster-type-dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 6px; flex: none; }
+.monster-chart { border-collapse: collapse; font-size: 13px; }
+.monster-chart th { padding: 4px 6px; text-align: center; white-space: nowrap; }
+.monster-chart tbody th { text-align: right; }
+.monster-chart td { padding: 1px; }
+.monster-cell { width: 36px; height: 36px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 4px; background: rgba(255, 255, 255, 0.04); color: #fff; font-weight: 700; cursor: pointer; }
+.monster-cell.v2 { background: #2f7d3a; }
+.monster-cell.v05 { background: #8a3a2a; }
+.monster-cell.v0 { background: #222; color: #aaa; }
+.monster-rows { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.monster-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.monster-row select { min-width: 170px; width: auto; }
+.monster-row .db-num, .monster-inline .db-num { width: 76px; }
+.monster-inline { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }

@@ -31,14 +31,18 @@ export class GameEvent {
     private readonly map: TileMap,
   ) {}
 
-  get x(): number { return this.data.x; }
-  get z(): number { return this.data.z; }
+  /** Update 167: where a 1-tile event has walked to (a trainer who spotted the player); null: where the map put it. */
+  private moved: { x: number; z: number } | null = null;
+  private walking: { tx: number; tz: number; done: () => void } | null = null;
+  get x(): number { return this.moved?.x ?? this.data.x; }
+  get z(): number { return this.moved?.z ?? this.data.z; }
+  get isWalking(): boolean { return !!this.walking; }
   get w(): number { return eventW(this.data); }
   get h(): number { return eventH(this.data); }
   /** Does this event cover tile (x, z)? */
-  covers(x: number, z: number): boolean { return eventCovers(this.data, x, z); }
+  covers(x: number, z: number): boolean { return this.moved ? Math.floor(x) === this.moved.x && Math.floor(z) === this.moved.z : eventCovers(this.data, x, z); }
   /** Centre of the event's tile nearest to a point. */
-  nearest(px: number, pz: number): [number, number] { return this.data.pos3 ? [this.data.pos3.x, this.data.pos3.z] : nearestTileCentre(this.data, px, pz); }
+  nearest(px: number, pz: number): [number, number] { if (this.moved) return [this.moved.x + 0.5, this.moved.z + 0.5]; return this.data.pos3 ? [this.data.pos3.x, this.data.pos3.z] : nearestTileCentre(this.data, px, pz); }
   get onMap(): boolean { return this.map.inMap(this.data.x, this.data.z); }
   get solid(): boolean { return !!this.page?.solid && !this.page.enemy && !this.broken && this.onMap; }
   /** The active page is something to break. */
@@ -75,7 +79,30 @@ export class GameEvent {
   }
 
   update(dt: number): void {
+    const w = this.walking, v = this.visual;
+    if (w && v) {
+      // Walk in a straight line to the tile's centre (its feet), about 3.5 tiles a second.
+      const tx = w.tx + 0.5, tz = w.tz + 0.5, dx = tx - v.position.x, dz = tz - v.position.z, d = Math.hypot(dx, dz), step = 3.5 * dt;
+      if (d <= step) {
+        v.position.set(tx, this.map.surfaceY(tx, tz), tz);
+        this.moved = { x: w.tx, z: w.tz };
+        this.walking = null;
+        this.character?.animate(dt, false);
+        w.done();
+        return;
+      }
+      v.position.set(v.position.x + (dx / d) * step, this.map.surfaceY(v.position.x, v.position.z), v.position.z + (dz / d) * step);
+      this.character?.animate(dt, true);
+      return;
+    }
     this.character?.animate(dt, false);
+  }
+
+  /** Walk to a tile in a straight line (one-tile events with a character; others arrive at once), then `done`. */
+  walkTo(tx: number, tz: number, done: () => void): void {
+    if (!this.character || !this.visual || this.data.pos3 || this.w !== 1 || this.h !== 1) { done(); return; }
+    this.character.faceToward(tx + 0.5, tz + 0.5);
+    this.walking = { tx, tz, done };
   }
 
   private rebuildVisual(): void {

@@ -1861,6 +1861,7 @@ body.sleeping :is(.hud-top, .hud-side, .hud-weapons, .hud-xp, .hud-party, .hud-q
   background: rgba(12, 14, 24, 0.92); border: max(2px, calc(var(--u) * 0.22)) solid var(--pb-edge, #c9a46a); border-radius: calc(var(--u) * 1.3); padding: calc(var(--u) * 0.8) calc(var(--u) * 1); justify-items: stretch; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5); }
 .battle.layout-pocket .battle-cmd.bar .battle-cmd-title { display: none; }
 .battle.layout-pocket .battle-cmd.bar .battle-cmd-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: calc(var(--u) * 0.4) calc(var(--u) * 0.8); width: 100%; min-width: 0; }
+.battle.layout-pocket .battle-cmd.bar.four .battle-cmd-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .battle.layout-pocket .bcmd-tile { width: auto; min-width: 0; height: auto; display: flex; align-items: center; justify-content: flex-start; padding: 0 calc(var(--u) * 0.6) 0 calc(var(--u) * 2.1);
   background: none; border: max(1px, calc(var(--u) * 0.15)) solid transparent; border-radius: calc(var(--u) * 0.6); box-shadow: none; position: relative; transform: none !important; }
 .battle.layout-pocket .bcmd-tile svg { display: none; }
@@ -1904,6 +1905,15 @@ body.sleeping :is(.hud-top, .hud-side, .hud-weapons, .hud-xp, .hud-party, .hud-q
 .battle.layout-pocket .battle-party { right: auto; left: 5%; width: 42%; top: auto; bottom: 22%; height: 46%; align-items: flex-start; justify-content: flex-end; }
 .battle.layout-pocket .battle-party .bf-pic { transform: scale(1.8); transform-origin: bottom left; }
 .battle.layout-pocket .battle-enemies .bf-pic { transform: scale(1.3); transform-origin: bottom center; }
+/* Update 168: attacks lunge toward the other side (the foe down-left, the hero up-right), keeping each picture's size. */
+.battle.layout-pocket .bfighter.party.lunge .bf-pic { animation: pocket-lunge-hero 0.5s ease; }
+.battle.layout-pocket .bfighter.enemy.lunge .bf-pic { animation: pocket-lunge-foe 0.5s ease; }
+@keyframes pocket-lunge-hero { 0%, 100% { transform: scale(1.8); } 40% { transform: translate(46px, -18px) scale(1.86); } }
+@keyframes pocket-lunge-foe { 0%, 100% { transform: scale(1.3); } 40% { transform: translate(-46px, 18px) scale(1.36); } }
+.battle.layout-pocket .bfighter.party.hit .bf-pic { animation: pocket-hit-hero 0.45s ease; }
+.battle.layout-pocket .bfighter.enemy.hit .bf-pic { animation: pocket-hit-foe 0.45s ease; }
+@keyframes pocket-hit-hero { 0%, 100% { transform: scale(1.8); } 15% { transform: translateX(-7px) scale(1.8); filter: brightness(2.4) sepia(1) hue-rotate(-30deg) saturate(4); } 35% { transform: translateX(6px) scale(1.8); } 55% { transform: translateX(-4px) scale(1.8); } }
+@keyframes pocket-hit-foe { 0%, 100% { transform: scale(1.3); } 15% { transform: translateX(-7px) scale(1.3); filter: brightness(2.4) sepia(1) hue-rotate(-30deg) saturate(4); } 35% { transform: translateX(6px) scale(1.3); } 55% { transform: translateX(-4px) scale(1.3); } }
 /* Upright screens: everything full width, stacked at the bottom (commands, then the log, then the hero's block). */
 @container (max-aspect-ratio: 1 / 1) {
   .battle.layout-pocket > * { --u: 1.9cqw; --g: 12px; --half: calc(100cqw - 24px); --cmd-h: calc(var(--u) * 12); }
@@ -2509,3 +2519,49 @@ body:has(.controls-screen:not([hidden])) .menu { visibility: hidden; }
 .sheet-wrap { max-height: 62vh; overflow: auto; border-radius: 8px; background: #141826; }
 .sheet-canvas { display: block; cursor: crosshair; touch-action: none; image-rendering: pixelated; }
 .sheet-picker { display: grid; gap: 10px; }
+
+/* Monster collecting (Update 166): naming a caught creature. */
+.monster-name { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(0, 0, 0, 0.35); }
+.monster-name-box { background: var(--window); border: 2px solid rgba(236, 230, 214, 0.28); border-radius: 10px; padding: 18px 22px; min-width: min(360px, 90vw); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45); color: #ece6d6; font-size: 18px; }
+.monster-name-box p { margin: 0 0 12px; }
+.monster-name-box input { width: 100%; box-sizing: border-box; font: inherit; padding: 8px 10px; border-radius: 6px; border: 1px solid rgba(236, 230, 214, 0.35); background: rgba(0, 0, 0, 0.35); color: inherit; }
+.monster-name-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+.monster-name-actions button { font: inherit; padding: 6px 18px; border-radius: 6px; border: 1px solid rgba(236, 230, 214, 0.35); background: rgba(255, 255, 255, 0.08); color: inherit; cursor: pointer; min-height: 40px; }
+.monster-battle .pb-orb { display: none; }
+/* Monster collecting on (Update 167): the hero's own bars, party slots, stamina, weapons and quick slots aren't used. */
+body.monsters-on .hud-top, body.monsters-on .hud-party, body.monsters-on .hud-stamina, body.monsters-on .hud-xp,
+body.monsters-on .hud-weapons, body.monsters-on .hud-quick, body.monsters-on .hud-ring { display: none !important; }
+/* Update 168: no date / season plate (seasons and weather still change), and one ☰ Menu button in place of Map / Bag / Party / ⚙. */
+body.monsters-on .hud-side, body.monsters-on .touch-btn.menu-btn { display: none !important; }
+.start-btn { display: none; }
+body.monsters-on .start-btn:not([hidden]) { display: grid; place-items: center; position: fixed; z-index: 5; top: calc(14px + env(safe-area-inset-top, 0px)); right: calc(14px + env(safe-area-inset-right, 0px));
+  width: 52px; height: 52px; border-radius: 14px; border: 2px solid rgba(255, 255, 255, 0.35); background: rgba(12, 15, 24, 0.65); color: #f3ead8; cursor: pointer; padding: 0; touch-action: none; }
+.start-btn svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.start-btn:hover { border-color: #ffcf7a; }
+body.monsters-on.in-battle .start-btn, body.monsters-on.ui-dim .start-btn, body.monsters-on.sleeping .start-btn { display: none !important; }
+
+/* Update 169: monster battle animations (src/game/monsters/fx.ts), drawn over the creatures, under the boxes. */
+.battle .mfx { position: absolute; pointer-events: none; z-index: 2; }
+.battle .mfx-figure { image-rendering: pixelated; }
+.battle .mfx-svg { left: 0; top: 0; overflow: visible; }
+.battle .mfx-ball { border-radius: 50%; border: 2px solid #1b1b24; box-sizing: border-box; background: linear-gradient(#e8423a 0 44%, #1b1b24 44% 56%, #f4f1ea 56%); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4); }
+.battle .mfx-ball i { position: absolute; left: 50%; top: 50%; width: 34%; height: 34%; transform: translate(-50%, -50%); border-radius: 50%; background: #f4f1ea; border: 2px solid #1b1b24; box-sizing: border-box; }
+.battle .mfx-ball.held { filter: brightness(0.75); }
+.battle .mfx-burst { border-radius: 50%; border: 3px solid var(--c, #fff); box-shadow: 0 0 14px var(--c, #fff), inset 0 0 10px var(--c, #fff); box-sizing: border-box; }
+.battle .mfx-star { color: #ffe36a; display: grid; place-items: center; font-size: 22px; text-shadow: 0 0 6px #fff; }
+.battle .mfx-orb { border-radius: 50%; background: radial-gradient(circle, #fff 0 22%, var(--c) 45%, transparent 72%); }
+.battle .mfx-leaf { border-radius: 0 80% 0 80%; background: linear-gradient(135deg, #9ef08a, var(--c)); border: 1px solid #1d4a1a; box-sizing: border-box; }
+.battle .mfx-flame { border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: radial-gradient(circle at 50% 65%, #fff4a0 0 20%, #ffb02a 40%, var(--c) 65%, transparent 75%); }
+.battle .mfx-bubble { border-radius: 50%; border: 2px solid var(--c); box-sizing: border-box; background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.9) 0 14%, rgba(124, 200, 255, 0.25) 30%); }
+.battle .mfx-rock { border-radius: 30% 45% 35% 50%; background: linear-gradient(#a08a6a, #6b5840); border: 2px solid #2b2218; box-sizing: border-box; }
+/* Update 170: HUD pieces a game turns off (Database → Menus → HUD). */
+body.hud-off-gold .hud-gold, body.hud-off-minimap .hud-minimap, body.hud-off-run .touch-btn.run, body.hud-off-jump .touch-btn.jump { display: none !important; }
+/* Update 170 (Pocket): the text box reaches across to the commands on wide screens, and four commands have no caption row. */
+.battle.layout-pocket:not(.cmd-off) .pocket-text { width: auto; right: calc(var(--g) * 2 + var(--half) + env(safe-area-inset-right, 0px)); }
+@container (max-aspect-ratio: 1 / 1) { .battle.layout-pocket:not(.cmd-off) .pocket-text { right: auto; width: var(--half); } }
+.battle.layout-pocket .battle-cmd.bar.four .battle-cmd-cap { display: none; }
+.battle.layout-pocket .battle-cmd.bar.four { grid-template-rows: 1fr; }
+/* Update 170: sharper leaves (a pointed leaf with a vein) and the white cut where each lands. */
+.battle .mfx-leaf { border-radius: 0 100% 0 100%; background: linear-gradient(135deg, #c8ff9a 0%, #5fd35a 45%, #2f8f2c 100%); border: 1.5px solid #173d14; box-shadow: inset -2px -2px 0 rgba(0, 0, 0, 0.15); }
+.battle .mfx-leaf::after { content: ''; position: absolute; left: 12%; right: 12%; top: 50%; height: 1.5px; background: #1f5c1b; transform: rotate(-28deg); }
+.battle .mfx-slash { background: linear-gradient(90deg, transparent, #fff 30%, #fff 70%, transparent); border-radius: 50%; box-shadow: 0 0 8px #fff; }

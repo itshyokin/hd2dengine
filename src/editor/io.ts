@@ -37,7 +37,7 @@ function exportDialog(store: EditorStore, files: [string, string][]): void {
         try { await navigator.clipboard.writeText(text); toast(`Copied ${file}`); }
         catch { area.focus(); area.select(); toast('Press Ctrl+C to copy the selected text'); }
       } }, 'Copy');
-      return h('div', { class: 'export-file' }, h('div', { class: 'export-head' }, h('code', {}, `public/data/${file}`), copy), area);
+      return h('div', { class: 'export-file' }, h('div', { class: 'export-head' }, h('code', {}, `public/projects/${store.project.id}/data/${file}`), copy), area);
     }));
   openModal('Export map', body, [{ label: 'Done', primary: true, onClick: () => { store.dirty = false; store.dbDirty = false; store.emit('meta'); } }]);
 }

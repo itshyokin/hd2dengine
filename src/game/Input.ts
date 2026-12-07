@@ -93,6 +93,18 @@ export function keyName(code: string): string {
 export const padName = (b: number): string => PAD_NAMES[b] ?? `Button ${b}`;
 
 const FORM_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON']);
+
+/**
+ * Update 171: the key's code, also when the browser gives none (Android tablet keyboards send Enter, Space and
+ * Backspace through the text-input system with an empty or "Unidentified" code): taken from its name instead.
+ */
+const KEY_NAMES: Record<string, string> = { Enter: 'Enter', ' ': 'Space', Spacebar: 'Space', Backspace: 'Backspace', Escape: 'Escape', Esc: 'Escape', Tab: 'Tab',
+  ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown', ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight', Shift: 'ShiftLeft' };
+const KEY_NUMBERS: Record<number, string> = { 13: 'Enter', 32: 'Space', 8: 'Backspace', 27: 'Escape', 9: 'Tab', 37: 'ArrowLeft', 38: 'ArrowUp', 39: 'ArrowRight', 40: 'ArrowDown' };
+function codeOf(e: KeyboardEvent): string {
+  if (e.code && e.code !== 'Unidentified') return e.code;
+  return KEY_NAMES[e.key] ?? KEY_NUMBERS[e.keyCode] ?? (e.key && e.key.length === 1 ? `Key${e.key.toUpperCase()}` : '');
+}
 const STICK_DEAD = 0.3;
 
 export class Input {
@@ -138,18 +150,21 @@ export class Input {
       if (this.capture) {
         e.preventDefault();
         const cb = this.capture; this.capture = null;
-        cb(e.code === 'Escape' ? { cancel: true } : { key: e.code });
+        const c = codeOf(e);
+        cb(c === 'Escape' ? { cancel: true } : { key: c });
         return;
       }
-      const acts = this.actionsForKey(e.code);
+      const code = codeOf(e);
+      const acts = this.actionsForKey(code);
       if (!acts.length) return;
       e.preventDefault();
-      if (!this.keysDown.has(e.code)) for (const a of acts) this.pressed.add(a);
-      this.keysDown.add(e.code);
+      // A fresh press (not the key repeating) always counts, even if its release was never heard.
+      if (!this.keysDown.has(code) || !e.repeat) for (const a of acts) this.pressed.add(a);
+      this.keysDown.add(code);
       for (const a of acts) this.held.add(a);
     });
     window.addEventListener('keyup', (e) => {
-      this.keysDown.delete(e.code);
+      this.keysDown.delete(codeOf(e));
       this.rebuildHeld();
     });
     window.addEventListener('blur', () => { this.keysDown.clear(); this.held.clear(); });
@@ -171,6 +186,8 @@ export class Input {
   private actionsForKey(code: string): Action[] {
     // Backspace does what Esc does (tablet keyboards often have no Esc), unless the player bound it to something.
     if (code === 'Backspace' && !this.keyMap.has('Backspace')) code = 'Escape';
+    // The number pad's Enter does what Enter does, unless bound to something itself.
+    if (code === 'NumpadEnter' && !this.keyMap.has('NumpadEnter')) code = 'Enter';
     const out = [...(this.keyMap.get(code) ?? [])];
     if (this.mode === 'menu') { const m = MENU_KEYS[code]; if (m && !out.includes(m)) out.push(m); }
     return out;

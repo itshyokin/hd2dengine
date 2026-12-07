@@ -15,6 +15,43 @@ bumping into (or striking) a foe starts a battle. It builds to standalone HTML f
 - `HANDOFF.md`: this file.
 
 ## Pick up here (state as of Oct 25 evening: Updates 115–136 done (Oct 25 list finished; 135: prop collision grid Width × Height; 136: Sign text boxes with a window colour); next: the older Future list, planned with the owner)
+- **Update 171 (Dec 7)**: keyboard fallback for keys without a code (Input `codeOf`; Android tablets) and no stuck
+  keys; Leanne's stat setup at New Game off.
+- **Update 170 (Dec 7): playtest fixes 2**: grid-tile trainer sight (PlayerMotion `landed` / `halt`), Database →
+  Menus → HUD → Never show (`menus.hudOff`), wider battle text box, move animations by type (`autoFx`) with new String
+  Shot and Leafage, characters' depth pull against walls (`userData.hdPull` in lean.ts).
+- **Update 169 (Dec 7): monster battle animations** (`src/game/monsters/fx.ts`): trainer / hero intro with balls
+  thrown in, recall, the catch sequence, and move effects (Moves → Animation, `MoveDef.fx`). Trainer picture in the
+  Monster → Trainer battle command (`picture`), hero from behind in Monster setup (`playerBack`); without them the
+  event's / hero's character is used. MonsterBattle queues `fx` steps (each returns seconds to wait).
+- **Update 168 (Dec 7): Pocket Pals playtest fixes**: grass-edge encounters fixed (rustler tile key in Game), Exp bar
+  after the faint, grid movement on 2.5D maps (on for Leanne), pocket lunges / hit shakes, 2 × 2 commands, ☰ Menu
+  button and Start menu (`openStartMenu`) instead of the touch Map / Bag / Party / ⚙ buttons, date plate hidden,
+  creature cries (`SpeciesDef.cry`, `AudioManager.cry`) that the battle waits for, controller in the nickname box.
+  To do next: ball throw / catch animations, move effects, trainer and hero sprites in the battle intro.
+- **Update 167 (Dec 7): the Leanne project (Pocket Pals)**, step 3 of POCKET_PALS.md: `public/projects/leanne/`
+  with all the starting data and map001 "Willowby Town & Route 1" (built from js/world/map.js of the prototype:
+  buildings, pond, tall grass, sign, kid, Care Center door event, Lab door, trainer Lin with sight 4 and switch
+  `beat_lin`). Engine: spotted trainers walk up (GameEvent `walkTo` / `moved`; Game `spotting` holds the hero), the
+  hero's HUD is hidden while monster collecting is on (body.monsters-on). Not yet: name and look choice at a new game,
+  interiors, more routes. Checked in the browser (starter, spotting and walk-up, trainer battle, Care Center).
+- **Update 166 (Dec 3): Monster collecting add-on** (step 2 of POCKET_PALS.md). Off unless Database → System →
+  Monster collecting is on (`db.monsters.enabled`); with it off nothing changes. Code in `src/game/monsters/`:
+  `data.ts` (types: species, moves, type chart, encounters, starters; the save's `CollectionData`), `rules.ts` (pure
+  battle rules, events in / events out: damage, types, stat stages, catching, EXP, learning), `art.ts` (sheet regions
+  or placeholder creatures), `MonsterBattle.ts` (drives BattleScreen's pocket layout), `MonsterGame.ts` (team and
+  storage, tall-grass encounters via Game's `rustlers`, trainers' sight, Care Center, nickname box, Team menu, the
+  Monster command). Hooks: `TurnBattle.external` (so `battle.active` freezes the field and events wait),
+  `Command` `monster` (care / give / trainer / starter), `SaveData.monsters`, Game `monsterEncounters` /
+  `monsterHost`, the pause Party tab shows the Team. Editor: `src/editor/MonsterEditor.ts` (System, Creatures,
+  Moves, Types with chart, Encounters, Monster setup). Next: step 3, the Pocket Pals project's data, maps, trainers.
+- **Update 165 (Dec 3): Projects.** Games live in `public/projects/<id>/` (data/, assets/), listed in
+  `public/projects/projects.json`; Titamas is the first (`titamas`), moved unchanged. Toolbar → Project: New, Open,
+  Save as / Duplicate, Rename, Delete (to `.trash/projects/`). `?project=<id>` picks the game; Playtest passes it.
+  Saves, settings, Push / Pull and zips are per project. Code: `src/shared/projects.ts` (`projectPath` turns the
+  stored "data/…" / "assets/…" paths into the project's folder), `tools/projects-api.mjs`. Plan being followed:
+  POCKET_PALS.md in itshyokin/umbreonblackglaceonblue (next: step 2, monster collecting as an add-on).
+  Checked in the browser (game identical to before, new / duplicate / rename / delete, tablet mode with old changes).
 - **Update 164 (Nov 4):** Camera limits opened up (angle 0–90°, distance 1–150, field of view 1–150°; battle maps'
   camera too); below 20° the camera rises to the hero's eye level. **3D camera on 2.5D maps** (`db.freeCamera25D`,
   Database → View & camera): right / middle mouse drag or right stick turns it, wheel zooms; walking is camera-relative;
@@ -425,4 +462,5 @@ bumping into (or striking) a foe starts a battle. It builds to standalone HTML f
   paste), `CommandEditor.ts` (a new event command needs COMMAND_TYPES, CATEGORY, create, summary and form
   entries), `switchPicker.ts`, `MapThemesEditor.ts`.
 - `src/audio/`: `sfx.ts`, `synth.ts`, `chip.ts` (chiptune).
-- `src/shared/dataFiles.ts`: `formatMap` (map JSON layout; keeps every key).
+- `src/shared/dataFiles.ts`: `formatMap` (map JSON layout; keeps every key). `src/shared/projects.ts`: which
+  project, and `projectPath` (a project's "data/…" / "assets/…" → `projects/<id>/…`).

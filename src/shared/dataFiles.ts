@@ -1,6 +1,7 @@
 /** Loading and formatting of the JSON data files, shared by the game and the editor. */
 import { migrateMap } from '../world/props';
 import type { AssetRegistry, Database, MapData } from '../world/types';
+import { projectPath } from './projects';
 
 export async function loadJSON<T>(path: string): Promise<T> {
   const res = await fetch(path, { cache: 'no-store' });
@@ -8,16 +9,16 @@ export async function loadJSON<T>(path: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-export const loadDatabase = (): Promise<Database> => loadJSON<Database>('data/database.json');
+export const loadDatabase = (): Promise<Database> => loadJSON<Database>(projectPath('data/database.json'));
 export async function loadMap(name: string): Promise<MapData> {
-  const map = await loadJSON<MapData>(`data/maps/${name}.json`);
+  const map = await loadJSON<MapData>(projectPath(`data/maps/${name}.json`));
   migrateMap(map);
   return map;
 }
 
 /** Imported props (and later tiles). A project without the file simply has none. */
 export async function loadAssets(): Promise<AssetRegistry> {
-  try { return normalizeAssets(await loadJSON<AssetRegistry>('data/assets.json')); } catch { return normalizeAssets(null); }
+  try { return normalizeAssets(await loadJSON<AssetRegistry>(projectPath('data/assets.json'))); } catch { return normalizeAssets(null); }
 }
 
 export function normalizeAssets(a: Partial<AssetRegistry> | null | undefined): AssetRegistry {

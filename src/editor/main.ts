@@ -16,7 +16,8 @@ import { installErrorBar } from '../shared/errorBar';
 import { tileName } from './editorArt';
 import { Inspector } from './Inspector';
 import { save } from './io';
-import { browserProject, canKeepProject, changedFiles } from './browserProject';
+import { browserProject, canKeepProject, changedFiles, moveLegacyChanges, projectList } from './browserProject';
+import { type ProjectList, fetchProjectList, lastProject, normalizeProjectList, projectFromUrl, rememberProject, setCurrentProject } from '../shared/projects';
 import { projectMenu } from './projectMenu';
 import { loadProjectAssets } from './assets';
 import { loadCharacterSheets } from './CharactersEditor';
@@ -30,12 +31,14 @@ import { MapView, isTyping } from './MapView';
 import { MODE_HINTS, Palette, setMapPropertiesOpener } from './Palette';
 import { EditorStore, type Mode } from './store';
 import {
-  type DirHandle, type Project, canOpenFolders, devServerProject, ensurePermission, findDataDir, folderProject,
+  type DirHandle, type Project, canOpenFolders, devServerProject, ensurePermission, findDataDir, folderProject, folderProjects,
   pickFolder, recallFolder, rememberFolder, staticProject,
 } from './project';
 
 // Opened as a file the game page is Playtest.html; under the dev server it's index.html.
 const PLAYTEST_URL = location.protocol === 'file:' ? 'Playtest.html?playtest' : 'index.html?playtest';
+/** The playtest page for this stamp, playing the project being edited. */
+const playtestUrl = (stamp: string) => `${PLAYTEST_URL}=${stamp}&project=${encodeURIComponent(store.project.id)}`;
 
 const store = new EditorStore();
 const root = document.getElementById('editor')!;
@@ -76,14 +79,37 @@ async function scanMapKinds(): Promise<void> {
 installErrorBar('Map editor');
 backspaceAsEscape();
 
+/**
+ * Update 165: which game to open: ?project=<id>, else the one opened last on this device, else the list's default.
+ * (The game's loaders read from it too.)
+ */
+let openName = '';
+function pickId(list: ProjectList): string {
+  const ids = list.projects.map((p) => p.id);
+  const want = [projectFromUrl(), lastProject()].find((x): x is string => !!x && ids.includes(x)) ?? list.default;
+  setCurrentProject(want);
+  rememberProject(want);
+  openName = list.projects.find((p) => p.id === want)?.name ?? want;
+  return want;
+}
+
+async function serverList(): Promise<ProjectList | null> {
+  try { const r = await fetch('/__editor/projects', { cache: 'no-store' }); return r.ok ? normalizeProjectList(await r.json()) : null; } catch { return null; }
+}
+
 /** Dev server if it's running; the project folder when opened as a file; otherwise read-only preview. */
 async function chooseProject(): Promise<Project> {
-  const dev = await devServerProject();
-  if (dev) return dev;
+  const list = location.protocol === 'file:' ? null : await serverList();
+  if (list) { const dev = await devServerProject(pickId(list)); if (dev) return dev; }
   if (location.protocol === 'file:' || new URLSearchParams(location.search).has('folder')) return welcome();
   // Hosted (GitHub Pages): keep changes in the browser when it can (tablets and phones included).
-  if (await canKeepProject()) return browserProject();
-  return staticProject();
+  if (await canKeepProject()) {
+    // Changes kept here from before projects belong to the first project.
+    const moved = await moveLegacyChanges();
+    if (moved) toast(`Moved ${moved} file${moved === 1 ? '' : 's'} changed on this device into the project “Titamas”.`);
+    return browserProject(pickId(await projectList()));
+  }
+  return staticProject(pickId(await fetchProjectList()));
 }
 
 /** First screen when opened from the project folder: pick (or reopen) the folder. */
@@ -93,10 +119,10 @@ function welcome(): Promise<Project> {
     const fail = (msg: string) => { error.textContent = msg; };
     const open = async (dir: DirHandle) => {
       if (!(await ensurePermission(dir))) return fail('The browser wasn’t given permission to use that folder. Try again and choose “Edit files” when asked.');
-      const data = await findDataDir(dir);
-      if (!data) return fail(`Couldn’t find public/data/database.json inside “${dir.name}”. Choose the project folder itself (the one with “Map Editor.html” in it).`);
+      const dirs = await findDataDir(dir);
+      if (!dirs) return fail(`Couldn’t find public/projects inside “${dir.name}”. Choose the engine folder itself (the one with “Map Editor.html” in it).`);
       await rememberFolder(dir);
-      resolve(folderProject(dir, data));
+      resolve(await folderProject(dirs, pickId(await folderProjects(dirs).list())));
     };
     const choose = async () => {
       error.textContent = '';
@@ -166,7 +192,7 @@ function buildUI(): void {
     onclick: () => {
       // The link opens the game normally; it waits for the data stored under this stamp.
       const stamp = String(Date.now());
-      playBtn.href = `${PLAYTEST_URL}=${stamp}`;
+      playBtn.href = playtestUrl(stamp);
       void playtest(stamp);
     } }, '▶ Playtest');
   const toggleLeft = h('button', { type: 'button', class: 'btn ghost panel-toggle', 'aria-expanded': 'false', onclick: () => togglePanel('left') }, 'Tools');
@@ -174,8 +200,11 @@ function buildUI(): void {
   const toolbar = h('header', { class: 'toolbar' },
     h('div', { class: 'brand' }, h('span', { class: 'brand-mark' }, 'Saturn · Map Editor')),
     h('div', { class: 'tb-group' },
-      store.project.kind === 'folder' ? h('span', { class: 'project-chip', title: 'Project folder' }, store.project.label) : null,
-      store.project.kind === 'browser' ? h('button', { type: 'button', class: 'btn ghost', title: 'Your changes are kept in this browser. Push them to GitHub (or Pull the latest), or save them as a zip.', onclick: () => void projectMenu(store) }, 'Project') : null,
+      store.project.kind === 'folder' ? h('span', { class: 'project-chip', title: 'Engine folder' }, store.project.label) : null,
+      store.project.projects ? h('button', { type: 'button', class: 'btn ghost', title: store.project.kind === 'browser'
+        ? 'Your games: new, open, duplicate, rename, delete. Your changes are kept in this browser: Push them to GitHub (or Pull the latest), or save them as a zip.'
+        : 'Your games: new, open, save as / duplicate, rename, delete', onclick: () => void projectMenu(store) }, 'Project') : null,
+      store.project.projects ? h('span', { class: 'project-chip project-name', title: `The open project (public/projects/${store.project.id}/)` }, openName || store.project.id) : null,
       store.project.kind === 'browser' ? h('a', { class: 'btn ghost', href: 'character-builder.html', target: '_blank', rel: 'noopener', title: 'Make character sprite sheets, then import them in Database → Characters' }, 'Character Builder') : null,
       mapSelect, h('button', { type: 'button', class: 'btn ghost', onclick: () => newMapDialog() }, 'New map'),
       h('button', { type: 'button', class: 'btn ghost', title: 'Every map in folders: move, rename, duplicate and delete maps', onclick: () => openMapManager(store, { open: switchMap, newMap: newMapDialog, properties: () => inspector.openMapWindow() }) }, 'Maps'),
@@ -287,7 +316,7 @@ function buildUI(): void {
 /** Combat preview from the Database: a playtest that opens straight into a battle. */
 setCombatPreview((enemies, map) => {
   const stamp = String(Date.now());
-  window.open(`${PLAYTEST_URL}=${stamp}`, '_blank');
+  window.open(playtestUrl(stamp), '_blank');
   void playtest(stamp, { enemies, map });
 });
 
@@ -391,7 +420,7 @@ function newMapDialog(inFolder?: string): void {
   const data = { file: `map${String(n).padStart(3, '0')}`, name: 'New Map', width: 24, height: 18, base: '.', kind: 'field' as 'field' | 'battle', folder: inFolder ?? '' };
   const err = h('p', { class: 'form-error', role: 'alert' });
   const body = h('div', { class: 'form' },
-    field('File name', textInput(data.file, (v) => (data.file = v.trim())), 'Letters, numbers, - and _ only. Saved as public/data/maps/<name>.json'),
+    field('File name', textInput(data.file, (v) => (data.file = v.trim())), `Letters, numbers, - and _ only. Saved as public/projects/${store.project.id}/data/maps/<name>.json`),
     field('Display name', textInput(data.name, (v) => (data.name = v))),
     field('Kind', select([['field', 'Map (to walk around)'], ['battle', 'Battle map (a stage for turn-based battles)']], data.kind, (v) => (data.kind = v as 'field' | 'battle')),
       'Battle maps are listed apart and start with party and enemy markers.'),

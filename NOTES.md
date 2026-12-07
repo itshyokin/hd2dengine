@@ -401,6 +401,60 @@ decide things; the tablet editor keeps working.
         pauseTabs only status + journal; PauseShell `extras` corner buttons; touch Menu presses 'party'. Journal tab
         'achievements' (achScreen with the Journal's tabs). WorldMapScreen: LB / RB markers, A places / moves /
         removes the player's pin (GameState `pin`, saved), `dismiss()`. HUD spell box and touch Spell button hidden.
+  - [x] Update 165 (Dec 3): **Projects** (step 1 of the Pocket Pals plan, POCKET_PALS.md in
+        itshyokin/umbreonblackglaceonblue). Each game in public/projects/<id>/ (data/, assets/), listed in
+        public/projects/projects.json; Titamas moved there unchanged (same saves, settings, achievements). Engine
+        libraries stay shared (public/assets/lpc-library, weapons except custom/, worn/builtin; audio/).
+        Done: shared/projects.ts (`projectPath`, `currentProject`, `chooseGameProject`; ?project=<id>, editor
+        remembers the last one); Game's resolve and dataFiles go through projectPath; SaveStore / SettingsStore keyed
+        by project id; tools/projects-api.mjs (list / new / duplicate / rename / delete to .trash/projects/, used by
+        vite.config.ts and editor-server.mjs; every /__editor/ endpoint takes ?project=); Project interface `id` +
+        `projects` (ProjectOps) for dev, folder and browser kinds; projectMenu.ts lists projects (Open, Rename,
+        Delete, New, Save as / Duplicate) for every editor; browserProject keeps files under projects/<id>/ in OPFS,
+        `moveLegacyChanges` moves old data/ and assets/ tablet changes into Titamas, `syncScope` limits Push / Pull
+        and the zips to the open project; build writes each project's data/maps.json and data/files.json.
+        Next (step 2): monster collecting as an add-on behind a Database → System switch.
+  - [x] Update 171 (Dec 7): **Keys and no stat setup.** Input `codeOf` (key name / keyCode when `code` is empty or
+        Unidentified, as Android keyboards send Enter / Space / Backspace); a non-repeat keydown always presses (no
+        stuck keys); NumpadEnter = Enter. Leanne: main hero `creation.enabled: false`.
+  - [x] Update 170 (Dec 7): **Playtest fixes 2.** PlayerMotion `landed` / `halt`: grid checks (trainer sight, grass)
+        use the tile reached last and stop the hero on it. MenuConfig `hudOff` (gold, minimap, run, jump,
+        playtestPanel; body.hud-off-*). Pocket text box stretches to the commands; no caption with four commands.
+        fx.ts `autoFx` by type; new strings (spray + wrap) and leaves (fan + slash). Characters pulled 0.35 toward the
+        camera in depth (lean.ts hdPull) so they don't tuck into walls, eaves or door frames.
+  - [x] Update 169 (Dec 7): **Monster battle animations.** src/game/monsters/fx.ts (MonsterFx, Web Animations over
+        BattleScreen's element; BattleScreen `parts(key)` / `element`): battle intro (trainer and hero figures slide off,
+        balls fly in from their sides), recall on switching, catch (throw, drawn in, drop, wobbles, sparkle or break
+        out), move effects (MoveDef `fx`: string, orb, beam, leaves, flames, bubbles, sparks, rocks, wind; auto by
+        category). MonsterBattle steps `say` and `fx`. Pictures: MonsterData `playerBack` (Monster setup → Battle
+        intro), Monster command `picture` (trainer); fallbacks the hero's / event's character (sprites.standingFrame).
+        Leanne's moves have animations. Next: owner playtest.
+  - [x] Update 168 (Dec 7): **Pocket Pals playtest fixes.** Tall grass encounters only inside the grass (Game's
+        rustlers keyed foot props one tile too far south: they stand on their tile's front edge). Exp bar fills after
+        the foe faints (MonsterBattle refresh only sets Exp on send / exp events). Grid movement on 2.5D maps too
+        (Database checkbox shown in every view; on for Leanne). Pocket layout: lunges toward the other side, hit shakes
+        keep the picture's size, four commands in a 2 × 2 grid. Monster collecting: date plate hidden, touch Map / Bag /
+        Party / ⚙ buttons replaced by a ☰ Menu button and a Start menu (Esc / START too). Creature cries (SpeciesDef
+        `cry`, Creatures → Cry; AudioManager.cry with a made-up fallback); the battle waits for them. Nickname box
+        takes a controller.
+        Next (to do): ball throw and catch animations, move effects (String Shot's string), battle intro with the
+        trainer's sprite (set in the event) and the hero's back sprite (Database) sliding off as the balls fly in.
+  - [x] Update 167 (Dec 7): **Leanne project (Pocket Pals)**, step 3. public/projects/leanne: Database (types, chart,
+        7 creatures, 19 moves, starters, Capture Orb / Potion, start 5 orbs + 3 potions, Care top-up 10 / 5; hero
+        Leanne, no stat setup) and map001 Willowby Town & Route 1 (season summer). GameEvent walkTo (spotted trainers
+        walk up); body.monsters-on hides the hero HUD.
+        Next: name / look choice on a new game, building interiors (Care Center, Home, Lab), Route 2, real art.
+  - [x] Update 166 (Dec 3): **Monster collecting add-on** (step 2 of the Pocket Pals plan). Database → System →
+        Monster collecting (`db.monsters.enabled`; off by default, other projects unchanged). src/game/monsters/:
+        data.ts, rules.ts (pure; Gen 2-style damage, type chart, crits, stat stages, catch shakes, EXP shared by those
+        who fought, learnsets), art.ts (sheet regions, mirrored fronts, placeholder creatures), MonsterBattle.ts (1 vs 1
+        on BattleScreen pocket: Fight / Bag / Team / Run, forced switch, learn-or-forget), MonsterGame.ts (collection
+        save, tall grass via rustlers, encounterRate % per new tile, trainer sight, Care Center + top-up, black-out to
+        the last Care Center, nickname box, Team / Storage menu). TurnBattle.external hook; Command 'monster'; new game
+        queues the starter choice. Editor: MonsterEditor.ts (System, Creatures, Moves, Types + chart, Encounters,
+        Monster setup); CommandEditor 'monster' form (listed only while on).
+        Later: a 3D battle stage for creatures, evolution, status conditions (poison, sleep…), held items, a dex screen.
+        Next (step 3): the Pocket Pals project (data, maps, trainers, Care Center).
   - [x] Update 164: Game.overworldCam clamps 0–90 / 1–CAM_MAX_DISTANCE (150) / 1–150 (applyFov caps 170); camera.far
         follows the distance. freeCam { yaw, pitch, dist } (NaN until first used: the Database camera), freeCamOn (3D
         view, not w3 / stage / title / flight), camPitch / camDist, turnFreeCam / zoomFreeCam, lookScale (Settings

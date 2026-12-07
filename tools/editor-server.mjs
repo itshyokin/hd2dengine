@@ -4,10 +4,11 @@
  *
  *   /                      → Map Editor.html
  *   /index.html            → Playtest.html (what the editor's Playtest button opens)
- *   /data/...              → public/data/...
- *   /__editor/maps         → list of maps
+ *   /projects/...          → public/projects/... (each game's data and imported files, Update 165)
+ *   /__editor/projects     → the projects: list, new, duplicate, rename, delete (tools/projects-api.mjs)
+ *   /__editor/maps         → list of maps                           (these four take ?project=<id>)
  *   /__editor/save?file=…  → save a data file (POST)
- *   /__editor/upload?file= → save an imported image or sound into public/assets/ (POST, raw bytes)
+ *   /__editor/upload?file= → save an imported image or sound into the project's assets/ (POST, raw bytes)
  *   /__editor/delete?file= → move a map (maps/x.json) into .trash/maps/ (POST; the Maps window's Delete and Rename)
  *   /__editor/ping         → keep-alive from the open editor (and the Character Builder)
  *   /builder/              → the Character Builder (characters and weapons), tools/lpc/builder/site/index.html,
@@ -22,10 +23,10 @@ import { promises as fs } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { dataDir, handleProjects, projectDir, projectOf } from './projects-api.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = path.join(ROOT, 'public');
-const DATA = path.join(PUBLIC, 'data');
 const BUILDER = path.join(ROOT, 'tools', 'lpc', 'builder', 'site');
 const LIBRARY = path.join(ROOT, 'tools', 'lpc', 'library');
 const WEAPONS = path.join(PUBLIC, 'assets', 'weapons');
@@ -96,6 +97,9 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { builder: await has(path.join(BUILDER, 'index.html')), library: await has(path.join(LIBRARY, 'catalog.json')) });
     }
     if (p === '/__editor/audio' && req.method === 'GET') return send(res, 200, await listAudio());
+    if (await handleProjects(ROOT, url, req, (status, body) => send(res, status, body), readBody)) return;
+    const project = p.startsWith('/__editor/') ? await projectOf(ROOT, url) : '';
+    const DATA = project ? dataDir(ROOT, project) : '';
     if (p === '/__editor/maps' && req.method === 'GET') {
       const files = await fs.readdir(path.join(DATA, 'maps')).catch(() => []);
       return send(res, 200, files.filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort());
@@ -108,7 +112,7 @@ const server = http.createServer(async (req, res) => {
       const target = path.join(DATA, file);
       await fs.mkdir(path.dirname(target), { recursive: true });
       await fs.writeFile(target, body, 'utf8');
-      console.log(`Saved public/data/${file}`);
+      console.log(`Saved public/projects/${project}/data/${file}`);
       return send(res, 200, { ok: true });
     }
     if (p === '/__editor/delete' && req.method === 'POST') {
@@ -118,7 +122,7 @@ const server = http.createServer(async (req, res) => {
       await fs.mkdir(trash, { recursive: true });
       const to = path.join(trash, `${m[1]}-${new Date().toISOString().slice(0, 19).replace('T', '_').replace(/:/g, '-')}.json`);
       await fs.rename(path.join(DATA, 'maps', `${m[1]}.json`), to);
-      console.log(`Moved public/data/maps/${m[1]}.json to .trash/maps/`);
+      console.log(`Moved public/projects/${project}/data/maps/${m[1]}.json to .trash/maps/`);
       return send(res, 200, { ok: true });
     }
     if (p === '/__editor/upload' && req.method === 'POST') {
@@ -126,10 +130,10 @@ const server = http.createServer(async (req, res) => {
       if (!ASSET_FILE.test(file)) return send(res, 400, { error: 'Invalid file name' });
       const bytes = await readBytes(req);
       if (bytes.length > 32 * 1024 * 1024) return send(res, 413, { error: 'File is larger than 32 MB' });
-      const target = path.join(PUBLIC, file);
+      const target = path.join(projectDir(ROOT, project), file);
       await fs.mkdir(path.dirname(target), { recursive: true });
       await fs.writeFile(target, bytes);
-      console.log(`Saved public/${file}`);
+      console.log(`Saved public/projects/${project}/${file}`);
       return send(res, 200, { ok: true });
     }
     if (req.method !== 'GET') return send(res, 405, { error: 'Method not allowed' });

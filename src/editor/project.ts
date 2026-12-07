@@ -7,13 +7,30 @@
  *  - static: a hosted or preview copy where the browser can't keep files; saving exports JSON
  */
 import { loadAssets, loadDatabase, loadMap, normalizeAssets } from '../shared/dataFiles';
+import { type ProjectList, formatProjectList, normalizeProjectList, projectPath } from '../shared/projects';
 import { migrateMap } from '../world/props';
 import type { AssetRegistry, Database, MapData } from '../world/types';
+
+/**
+ * Update 165: the games in this engine folder (public/projects/<id>/), and making, copying, renaming and deleting them.
+ * `files` for create: the new project's own files (data/database.json, data/maps/map001.json…) and their text.
+ */
+export interface ProjectOps {
+  list(): Promise<ProjectList>;
+  create(id: string, name: string, files: Record<string, string>): Promise<void>;
+  duplicate(from: string, id: string, name: string, progress?: (text: string) => void): Promise<void>;
+  rename(id: string, name: string): Promise<void>;
+  /** To .trash/projects/ (dev server, project folder); on a tablet, deleted on GitHub at the next Push. */
+  remove(id: string): Promise<void>;
+}
 
 export interface Project {
   kind: 'dev' | 'folder' | 'browser' | 'static';
   /** Shown in the toolbar, e.g. the folder name. */
   label: string;
+  /** Update 165: the project (game) being edited: its files are in public/projects/<id>/. */
+  id: string;
+  projects?: ProjectOps;
   canSave: boolean;
   readDatabase(): Promise<Database>;
   readMap(name: string): Promise<MapData>;
@@ -28,7 +45,7 @@ export interface Project {
   readAssets(): Promise<AssetRegistry>;
   /** Can imported images be stored in the project (public/assets/)? */
   canStoreImages: boolean;
-  /** `path` is relative to public/, e.g. "assets/props/lamp.png". */
+  /** `path` is the project's own path, e.g. "assets/props/lamp.png" (in public/projects/<id>/), or "audio/…". */
   readFile(path: string): Promise<Blob>;
   writeFile(path: string, data: Blob): Promise<void>;
   /** The sound files in the project's audio/ folders, as "audio/music/x.wav" paths (used where they are). */
@@ -48,10 +65,31 @@ async function fetchBlob(path: string): Promise<Blob> {
 
 /* ------------------------------------------------------------ dev server */
 
-export async function devServerProject(): Promise<Project | null> {
+/** POST to the dev / editor server; throws its error message. */
+async function post(url: string, body?: BodyInit, json = false): Promise<unknown> {
+  const res = await fetch(url, { method: 'POST', body, headers: json ? { 'Content-Type': 'application/json' } : undefined });
+  const data = (await res.json().catch(() => ({}))) as { error?: string };
+  if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+  return data;
+}
+
+/** Making and changing projects through the dev / editor server (tools/projects-api.mjs). */
+function serverProjects(): ProjectOps {
+  const q = (o: Record<string, string>) => new URLSearchParams(o).toString();
+  return {
+    list: async () => { const r = await fetch('/__editor/projects', { cache: 'no-store' }); return normalizeProjectList(r.ok ? await r.json() : null); },
+    create: async (id, name, files) => { await post(`/__editor/projects?${q({ op: 'new', id, name })}`, JSON.stringify({ files }), true); },
+    duplicate: async (from, id, name) => { await post(`/__editor/projects?${q({ op: 'duplicate', from, id, name })}`); },
+    rename: async (id, name) => { await post(`/__editor/projects?${q({ op: 'rename', id, name })}`); },
+    remove: async (id) => { await post(`/__editor/projects?${q({ op: 'delete', id })}`); },
+  };
+}
+
+export async function devServerProject(id: string): Promise<Project | null> {
+  const pq = `project=${encodeURIComponent(id)}`;
   const list = async (): Promise<string[] | null> => {
     try {
-      const res = await fetch('/__editor/maps', { cache: 'no-store' });
+      const res = await fetch(`/__editor/maps?${pq}`, { cache: 'no-store' });
       if (!res.ok) return null;
       const data = (await res.json()) as unknown;
       return Array.isArray(data) ? (data as string[]) : null;
@@ -63,10 +101,10 @@ export async function devServerProject(): Promise<Project | null> {
   ping();
   setInterval(ping, 20000);
   return {
-    kind: 'dev', label: 'Project (dev server)', canSave: true, canStoreImages: true,
-    readDatabase: loadDatabase, readMap: loadMap, readAssets: loadAssets, readFile: fetchBlob,
+    kind: 'dev', label: 'Project (dev server)', id, projects: serverProjects(), canSave: true, canStoreImages: true,
+    readDatabase: loadDatabase, readMap: loadMap, readAssets: loadAssets, readFile: (p) => fetchBlob(projectPath(p, id)),
     writeFile: async (file, data) => {
-      const res = await fetch(`/__editor/upload?file=${encodeURIComponent(file)}`, { method: 'POST', body: data });
+      const res = await fetch(`/__editor/upload?file=${encodeURIComponent(file)}&${pq}`, { method: 'POST', body: data });
       if (!res.ok) {
         const msg = (await res.json().catch(() => ({}))) as { error?: string };
         throw new Error(msg.error ?? `HTTP ${res.status}`);
@@ -77,14 +115,14 @@ export async function devServerProject(): Promise<Project | null> {
       try { const r = await fetch('/__editor/audio', { cache: 'no-store' }); if (!r.ok) return []; const v = (await r.json()) as unknown; return Array.isArray(v) ? (v as string[]) : []; } catch { return []; }
     },
     removeMap: async (name) => {
-      const res = await fetch(`/__editor/delete?file=${encodeURIComponent(`maps/${name}.json`)}`, { method: 'POST' });
+      const res = await fetch(`/__editor/delete?file=${encodeURIComponent(`maps/${name}.json`)}&${pq}`, { method: 'POST' });
       if (!res.ok) {
         const msg = (await res.json().catch(() => ({}))) as { error?: string };
         throw new Error(msg.error ?? `HTTP ${res.status}`);
       }
     },
     write: async (file, text) => {
-      const res = await fetch(`/__editor/save?file=${encodeURIComponent(file)}`, { method: 'POST', body: text, headers: { 'Content-Type': 'application/json' } });
+      const res = await fetch(`/__editor/save?file=${encodeURIComponent(file)}&${pq}`, { method: 'POST', body: text, headers: { 'Content-Type': 'application/json' } });
       if (!res.ok) {
         const msg = (await res.json().catch(() => ({}))) as { error?: string };
         throw new Error(msg.error ?? `HTTP ${res.status}`);
@@ -95,10 +133,10 @@ export async function devServerProject(): Promise<Project | null> {
 
 /* ------------------------------------------------------------ static (read-only) */
 
-export function staticProject(): Project {
+export function staticProject(id: string): Project {
   return {
-    kind: 'static', label: 'Preview', canSave: false, canStoreImages: false,
-    readDatabase: loadDatabase, readMap: loadMap, readAssets: loadAssets, readFile: fetchBlob,
+    kind: 'static', label: 'Preview', id, canSave: false, canStoreImages: false,
+    readDatabase: loadDatabase, readMap: loadMap, readAssets: loadAssets, readFile: (p) => fetchBlob(projectPath(p, id)),
     writeFile: async () => { throw new Error('This copy of the editor can’t save files.'); },
     listMaps: async () => [],
     listAudio: audioManifest,
@@ -138,26 +176,19 @@ export async function ensurePermission(dir: DirHandle): Promise<boolean> {
   return (await dir.requestPermission?.({ mode: 'readwrite' })) === 'granted';
 }
 
-async function tryDir(dir: DirHandle, path: string[]): Promise<DirHandle | null> {
-  try {
-    let d = dir;
-    for (const p of path) d = await d.getDirectoryHandle(p);
-    await d.getFileHandle('database.json');
-    return d;
-  } catch { return null; }
+/** The engine folder (the one with "Map Editor.html" in it) and its public/ folder. */
+export interface ProjectDirs { root: DirHandle; pub: DirHandle }
+
+async function hasDir(dir: DirHandle, name: string): Promise<DirHandle | null> {
+  try { return await dir.getDirectoryHandle(name); } catch { return null; }
 }
 
-/** The data folder, and the public/ folder imported images go in (null if only the data folder was picked). */
-export interface ProjectDirs { data: DirHandle; pub: DirHandle | null }
-
-/** Accept the project folder itself, its public/ folder, or the data/ folder. */
+/** Accept the engine folder itself, or its public/ folder (Update 165: games live in public/projects/<id>/). */
 export async function findDataDir(dir: DirHandle): Promise<ProjectDirs | null> {
-  const a = await tryDir(dir, ['public', 'data']);
-  if (a) return { data: a, pub: await dir.getDirectoryHandle('public') };
-  const b = await tryDir(dir, ['data']);
-  if (b) return { data: b, pub: dir };
-  const c = await tryDir(dir, []);
-  return c ? { data: c, pub: null } : null;
+  const pub = await hasDir(dir, 'public');
+  if (pub && await hasDir(pub, 'projects')) return { root: dir, pub };
+  if (await hasDir(dir, 'projects')) return { root: dir, pub: dir };
+  return null;
 }
 
 async function walk(dir: DirHandle, parts: string[], create: boolean): Promise<DirHandle> {
@@ -173,10 +204,71 @@ async function readJSON<T>(dir: DirHandle, path: string[]): Promise<T> {
   return JSON.parse(await file.text()) as T;
 }
 
-export function folderProject(root: DirHandle, dirs: ProjectDirs): Project {
-  const { data, pub } = dirs;
+async function writeAt(dir: DirHandle, parts: string[], data: string | Blob): Promise<void> {
+  const w = await (await (await walk(dir, parts.slice(0, -1), true)).getFileHandle(parts[parts.length - 1], { create: true })).createWritable();
+  await w.write(data);
+  await w.close();
+}
+
+async function copyFolder(from: DirHandle, to: DirHandle): Promise<void> {
+  for await (const e of from.values()) {
+    if (e.kind === 'directory') await copyFolder(await from.getDirectoryHandle(e.name), await to.getDirectoryHandle(e.name, { create: true }));
+    else await writeAt(to, [e.name], await (await from.getFileHandle(e.name)).getFile());
+  }
+}
+
+/** Making and changing projects in a folder opened from the page (File System Access API). */
+export function folderProjects(dirs: ProjectDirs): ProjectOps {
+  const top = () => walk(dirs.pub, ['projects'], true);
+  const list = async (): Promise<ProjectList> => {
+    let raw: unknown = null;
+    try { raw = await readJSON<unknown>(await top(), ['projects.json']); } catch { /* none yet */ }
+    const l = normalizeProjectList(raw);
+    // Project folders the list doesn't mention yet.
+    for await (const e of (await top()).values()) {
+      if (e.kind === 'directory' && !l.projects.some((p) => p.id === e.name) && /^[a-z0-9][a-z0-9_-]*$/.test(e.name)) l.projects.push({ id: e.name, name: e.name });
+    }
+    return l;
+  };
+  const save = async (l: ProjectList) => writeAt(await top(), ['projects.json'], formatProjectList(l));
+  const taken = async (id: string) => (await list()).projects.some((p) => p.id === id) || !!(await hasDir(await top(), id));
   return {
-    kind: 'folder', label: root.name, canSave: true, canStoreImages: !!pub,
+    list,
+    create: async (id, name, files) => {
+      if (await taken(id)) throw new Error(`A project called “${id}” already exists.`);
+      const dir = await (await top()).getDirectoryHandle(id, { create: true });
+      for (const [rel, text] of Object.entries(files)) await writeAt(dir, rel.split('/'), text);
+      const l = await list(); l.projects.push({ id, name }); await save(l);
+    },
+    duplicate: async (from, id, name, progress) => {
+      if (await taken(id)) throw new Error(`A project called “${id}” already exists.`);
+      progress?.('Copying the project’s files…');
+      await copyFolder(await (await top()).getDirectoryHandle(from), await (await top()).getDirectoryHandle(id, { create: true }));
+      const l = await list(); l.projects.push({ id, name }); await save(l);
+    },
+    rename: async (id, name) => { const l = await list(); l.projects = l.projects.map((p) => (p.id === id ? { ...p, name } : p)); await save(l); },
+    remove: async (id) => {
+      const l = await list();
+      if (l.projects.length < 2) throw new Error('The last project can’t be deleted.');
+      const t = await top(), dir = await hasDir(t, id);
+      if (dir) {
+        // A copy in the engine folder's .trash/projects/ first, then gone from public/projects/.
+        await copyFolder(dir, await walk(dirs.root, ['.trash', 'projects', `${id}-${trashStamp()}`], true));
+        if (!t.removeEntry) throw new Error('This browser can’t delete folders from the page.');
+        await t.removeEntry(id, { recursive: true });
+      }
+      l.projects = l.projects.filter((p) => p.id !== id);
+      if (l.default === id) l.default = l.projects[0].id;
+      await save(l);
+    },
+  };
+}
+
+export async function folderProject(dirs: ProjectDirs, id: string): Promise<Project> {
+  const { root, pub } = dirs;
+  const data = await walk(pub, ['projects', id, 'data'], true);
+  return {
+    kind: 'folder', label: root.name, id, projects: folderProjects(dirs), canSave: true, canStoreImages: true,
     readDatabase: () => readJSON<Database>(data, ['database.json']),
     readMap: async (name) => { const m = await readJSON<MapData>(data, ['maps', `${name}.json`]); migrateMap(m); return m; },
     readAssets: async () => {
@@ -184,18 +276,12 @@ export function folderProject(root: DirHandle, dirs: ProjectDirs): Project {
     },
     readFile: async (path) => {
       const parts = path.split('/');
-      // The audio folders sit beside public/, in the project folder itself.
-      if (parts[0] === 'audio' && pub) return (await (await walk(root, parts.slice(0, -1), false)).getFileHandle(parts[parts.length - 1])).getFile();
-      if (!pub) throw new Error('Pick the project folder (not the data folder) to use imported images.');
-      return (await (await walk(pub, parts.slice(0, -1), false)).getFileHandle(parts[parts.length - 1])).getFile();
+      // The audio folders sit beside public/, in the engine folder itself.
+      if (parts[0] === 'audio') return (await (await walk(root, parts.slice(0, -1), false)).getFileHandle(parts[parts.length - 1])).getFile();
+      const at = projectPath(path, id).split('/');
+      return (await (await walk(pub, at.slice(0, -1), false)).getFileHandle(at[at.length - 1])).getFile();
     },
-    writeFile: async (path, blob) => {
-      if (!pub) throw new Error('Pick the project folder (not the data folder) to import images.');
-      const parts = path.split('/');
-      const w = await (await (await walk(pub, parts.slice(0, -1), true)).getFileHandle(parts[parts.length - 1], { create: true })).createWritable();
-      await w.write(blob);
-      await w.close();
-    },
+    writeFile: async (path, blob) => writeAt(pub, projectPath(path, id).split('/'), blob),
     listAudio: async () => {
       const out: string[] = [];
       const scan = async (d: DirHandle, rel: string): Promise<void> => {
@@ -205,7 +291,7 @@ export function folderProject(root: DirHandle, dirs: ProjectDirs): Project {
           else if (/\.(ogg|mp3|wav|m4a|flac)$/i.test(e.name)) out.push(`${rel}/${e.name}`);
         }
       };
-      if (pub) { try { await scan(await root.getDirectoryHandle('audio'), 'audio'); } catch { /* no audio folder */ } }
+      if (root !== pub) { try { await scan(await root.getDirectoryHandle('audio'), 'audio'); } catch { /* no audio folder */ } }
       return out.sort();
     },
     listMaps: async () => {
@@ -219,23 +305,12 @@ export function folderProject(root: DirHandle, dirs: ProjectDirs): Project {
     removeMap: async (name) => {
       const maps = await data.getDirectoryHandle('maps');
       const file = await (await maps.getFileHandle(`${name}.json`)).getFile();
-      // A copy in the project folder's .trash/maps/ first (when the project folder itself was picked).
-      if (pub) {
-        const w = await (await (await walk(root, ['.trash', 'maps'], true)).getFileHandle(`${name}-${trashStamp()}.json`, { create: true })).createWritable();
-        await w.write(await file.text());
-        await w.close();
-      }
+      // A copy in the engine folder's .trash/maps/ first.
+      await writeAt(root, ['.trash', 'maps', `${name}-${trashStamp()}.json`], await file.text());
       if (!maps.removeEntry) throw new Error('This browser can’t delete files from the folder.');
       await maps.removeEntry(`${name}.json`);
     },
-    write: async (file, text) => {
-      const parts = file.split('/');
-      let d = data;
-      for (const p of parts.slice(0, -1)) d = await d.getDirectoryHandle(p, { create: true });
-      const w = await (await d.getFileHandle(parts[parts.length - 1], { create: true })).createWritable();
-      await w.write(text);
-      await w.close();
-    },
+    write: async (file, text) => writeAt(data, file.split('/'), text),
   };
 }
 

@@ -2,6 +2,7 @@
  * Event command list: a readable outline of an event's commands (with nested branches)
  * and a form dialog for each command type.
  */
+import { pictureField } from './MonsterEditor';
 import { itemSections } from './itemSections';
 import { findHorse, horseList, stars } from '../game/horses';
 import type { EncounterPick } from '../world/types';
@@ -45,13 +46,14 @@ const COMMAND_TYPES: [Cmd, string][] = [
   ['sound', 'Play sound effect'], ['music', 'Change music'], ['ambience', 'Change background sound'], ['weather', 'Change weather'], ['temperature', 'Change temperature'], ['skillPoints', 'Give skill points'], ['statRank', 'Change stat growth rank'], ['party', 'Change party'],
   ['quest', 'Quest'],
   ['battle', 'Start battle'], ['learn', 'Teach spell / Addition'], ['heroClass', 'Change class'],
+  ['monster', 'Monster: Care Center / trainer / give / starter'],
 ];
 
 const CATEGORY: Record<Cmd, string> = {
   text: 'msg', choice: 'msg', if: 'flow', setSwitch: 'state', selfSwitch: 'state', setVar: 'state', wait: 'flow', fadeOut: 'screen', fadeIn: 'screen', setTime: 'screen', sleep: 'screen', ability: 'state', fieldWeapons: 'state', enemyLevels: 'state', achievement: 'quest', tutorial: 'msg', console: 'flow', gauge: 'state', ailment: 'state', fullRest: 'state', rest: 'state', goodState: 'state', heroWeather: 'state', tendFire: 'item', transfer: 'screen', save: 'screen', lock: 'flow', groupChatter: 'msg', relation: 'state', journalTab: 'screen',
   giveItem: 'item', takeItem: 'item', gold: 'item', shop: 'item', stable: 'item', roost: 'item', horse: 'item',
   sound: 'screen', music: 'screen', ambience: 'screen', weather: 'screen', temperature: 'screen', party: 'state', skillPoints: 'state', statRank: 'state', quest: 'quest',
-  battle: 'flow', learn: 'state', heroClass: 'state',
+  battle: 'flow', learn: 'state', heroClass: 'state', monster: 'flow',
 };
 
 function defaultCommand(cmd: Cmd): Command {
@@ -102,6 +104,7 @@ function defaultCommand(cmd: Cmd): Command {
     case 'tutorial': return { cmd, id: dbNow?.().tutorials?.[0]?.id ?? '' };
     case 'console': return { cmd, line: 'heal' };
     case 'quest': return { cmd, quest: questDefs()[0]?.id ?? '', op: 'start' };
+    case 'monster': return { cmd, op: 'care' };
     case 'battle': return { cmd, enemies: dbNow ? (dbNow().enemies ?? []).slice(0, 1).map((e) => e.id) : [] };
     case 'learn': return { cmd, who: '', spell: dbNow ? spellList(dbNow())[0]?.id : undefined, rank: 1 };
     case 'heroClass': return { cmd, who: '', op: 'change', cls: dbNow ? classList(dbNow())[0]?.id ?? '' : '' };
@@ -250,6 +253,13 @@ function summary(c: Command): string {
     case 'battle': {
       const names = c.enemies.map((id) => (dbNow?.().enemies ?? []).find((e) => e.id === id)?.name ?? id);
       return `Battle: ${names.join(', ') || '(no enemies)'}${c.map ? ` on ${c.map}` : ''}${c.canRun ? '' : ' · no running'}${c.lose === 'continue' ? ' · may lose' : ''}${c.resultVar ? ` → ${c.resultVar}` : ''}`;
+    }
+    case 'monster': {
+      const spName = (id?: string) => dbNow?.().monsters?.species.find((x) => x.id === id)?.name ?? (id || '(none)');
+      if (c.op === 'care') return 'Care Center: heal all creatures';
+      if (c.op === 'starter') return 'Choose a starter creature';
+      if (c.op === 'give') return `Give creature: ${spName(c.species)} Lv ${c.level ?? 5}`;
+      return `Trainer battle: ${c.trainer || 'Trainer'} (${(c.team ?? []).map((t) => `${spName(t.species)} Lv ${t.level}`).join(', ') || 'no team'})${c.sight ? ` · sees ${c.sight} tiles` : ''}${c.beaten ? ` · beaten → ${c.beaten}` : ''}`;
     }
     case 'learn': {
       const db = dbNow?.(), sp = db ? findSpell(db, c.spell) : undefined, ad = db ? findAddition(db, c.addition) : undefined;
@@ -427,7 +437,7 @@ export class CommandEditor {
 
   private list(list: Command[], depth: number): HTMLElement {
     const rows = list.map((c, i) => this.row(list, c, i, depth));
-    const add = select([['', '+ Add command…'], ...COMMAND_TYPES], '', (v) => {
+    const add = select([['', '+ Add command…'], ...COMMAND_TYPES.filter(([c]) => c !== 'monster' || !!this.store.db.monsters?.enabled)], '', (v) => {
       if (!v) return;
       const cmd = defaultCommand(v as Cmd);
       this.cp();
@@ -796,6 +806,43 @@ export class CommandEditor {
           field('Battle music', select([['', 'The usual (map override, else the game’s)'], ...loopChoices('music', audioFiles()).filter(([v]) => v)], d.music ?? '', (v) => (d.music = v || undefined))),
           field('Battle map', select([['', 'The map’s battle map'], ...this.store.battleMapNames().map((n) => [n, n] as [string, string])], d.map ?? '', (v) => (d.map = v || undefined)), 'Where it’s fought: a boss arena, a throne room…'),
           h('p', { class: 'hint' }, 'A turn-based battle (in either battle system), for bosses and set-piece fights. The event waits for it to end. Beating these enemies gives EXP, gold and drops as usual.')];
+      }
+      case 'monster': {
+        const md = this.store.db.monsters;
+        const species: [string, string][] = (md?.species ?? []).map((x) => [x.id, x.name]);
+        const spOpts: [string, string][] = species.length ? species : [['', '(add creatures in Database → Creatures)']];
+        const wrap = h('div');
+        const render = () => {
+          const parts: HTMLElement[] = [];
+          if (d.op === 'care') parts.push(h('p', { class: 'hint' }, 'Heals every creature (team and storage), tops the bag up (Database → Monster setup) and makes this the place a lost battle sends the player.'), checkbox('Quietly (no message)', !!d.silent, (v) => (d.silent = v || undefined)));
+          if (d.op === 'starter') parts.push(h('p', { class: 'hint' }, 'Offers the starters from Database → Monster setup. A new game asks this by itself when there are starters; use this for your own intro scene instead.'));
+          if (d.op === 'give') parts.push(
+            field('Creature', select(spOpts, d.species ?? '', (v) => (d.species = v || undefined))),
+            field('Level', numberInput(d.level ?? 5, (v) => (d.level = Math.max(1, Math.min(100, Math.round(v)))), { step: 1, min: 1, max: 100 })),
+            field('Nickname (optional)', textInput(d.nickname ?? '', (v) => (d.nickname = v.trim() || undefined))),
+            checkbox('Quietly (no message)', !!d.silent, (v) => (d.silent = v || undefined)));
+          if (d.op === 'trainer') {
+            const team = (d.team ??= []);
+            const list = h('div', { class: 'battle-foes' });
+            const draw = () => list.replaceChildren(...team.map((t, k) => h('div', { class: 'field-row' },
+              select(spOpts, t.species, (v) => (t.species = v), { 'aria-label': `Creature ${k + 1}` }),
+              numberInput(t.level, (v) => (t.level = Math.max(1, Math.min(100, Math.round(v)))), { step: 1, min: 1, max: 100, 'aria-label': `Level ${k + 1}` }),
+              h('button', { type: 'button', class: 'mini-btn', 'aria-label': `Remove creature ${k + 1}`, onclick: () => { team.splice(k, 1); draw(); } }, '✕'))),
+              team.length < 6 && species.length ? h('button', { type: 'button', class: 'btn', onclick: () => { const last = team[team.length - 1]; team.push({ species: last?.species ?? species[0][0], level: last?.level ?? 5 }); draw(); } }, '+ Add creature') : h('span'));
+            draw();
+            parts.push(
+              field('Trainer name', textInput(d.trainer ?? '', (v) => (d.trainer = v.trim() || undefined), { placeholder: 'e.g. Bug Catcher Tom' })),
+              pictureField(this.store, 'Picture in the battle intro', d.picture, (v) => (d.picture = v), 'None: this event’s character.', 'trainer'),
+              h('div', { class: 'section-label' }, 'Team (up to 6)'), list,
+              field('Sight (tiles)', numberInput(d.sight ?? 0, (v) => (d.sight = Math.max(0, Math.min(10, Math.round(v))) || undefined), { step: 1, min: 0, max: 10 }), 'They spot the player this many tiles straight ahead and the event starts by itself. 0: only when talked to.'),
+              field('Beaten switch', switchInput(d.beaten ?? '', (v) => (d.beaten = v || undefined), { placeholder: 'e.g. beat_tom' }), 'Turned on when the player wins, so they don’t fight again (use it as a page condition for what they say after).'),
+              field('Result into variable', textInput(d.resultVar ?? '', (v) => (d.resultVar = v.trim() || undefined), { placeholder: 'Optional' }), '1 if won, 0 if lost.'),
+              h('p', { class: 'hint' }, 'No running from a trainer. If the player loses, they go back to the last Care Center with every creature healed, and the event stops.'));
+          }
+          wrap.replaceChildren(...parts);
+        };
+        render();
+        return [field('Do', select([['care', 'Care Center (heal and top up)'], ['trainer', 'Trainer battle'], ['give', 'Give a creature'], ['starter', 'Choose a starter']], d.op, (v) => { d.op = v as typeof d.op; render(); })), wrap];
       }
       case 'learn': {
         const db = this.store.db;

@@ -16,6 +16,8 @@ export type SlotId = 'auto' | 1 | 2 | 3;
 export interface SavePoint { map: string; x: number; z: number; dir?: Dir }
 
 export interface SaveData {
+  /** Monster collecting (Update 166): the team and storage. */
+  monsters?: import('./monsters/data').CollectionData;
   version: number;
   /** When it was saved (ms since 1970) and how long the game had been played (seconds). */
   savedAt: number;

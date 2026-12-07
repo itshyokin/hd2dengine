@@ -69,6 +69,9 @@ export function patchLean<T extends THREE.Material>(mat: T): T {
     Object.assign(shader.uniforms, uniforms);
     // A prop set not to be drawn in front of tiles (PropDef.frontOfTiles false) is pushed back as far as the ground is.
     const back = mat.userData.hdBack ? `hdUp.xyz *= 1.0 + uHdBack / max(0.001, length(hdUp.xyz));` : '';
+    // Update 170: characters (userData.hdPull, world units) come that much toward the camera in depth, so their flat
+    // picture never tucks into a wall or a roof's eave they stand beside (a house's walls are true 3D).
+    const pull = typeof mat.userData.hdPull === 'number' ? `#if !defined(DEPTH_PACKING) && !defined(DISTANCE)\n  if (hd2D < 0.5) hdN += ${Number(mat.userData.hdPull).toFixed(3)};\n  #endif` : '';
     // Drawn leaning, but at the depth it would have standing up: terrain behind a sprite (a cliff wall, a bevel)
     // never cuts through its leaned-back top, while anything really in front of it still hides it.
     // Update 144: props' layers, per copy (hdNudge, world units pulled toward the camera in depth only).
@@ -112,6 +115,7 @@ export function patchLean<T extends THREE.Material>(mat: T): T {
   #ifdef USE_INSTANCING
   else hdN += (25.0 - hdL) * 0.01;
   #endif
+  ${pull}
   if (uHdLean > 0.0 || hdN > 0.0 || hdF > 0.0) {
     vec4 hdUp = vec4(hdStand, 1.0);
     #ifdef USE_INSTANCING
@@ -125,7 +129,7 @@ export function patchLean<T extends THREE.Material>(mat: T): T {
   }`);
   };
   const prevKey = mat.customProgramCacheKey?.bind(mat);
-  mat.customProgramCacheKey = () => (prevKey ? prevKey() : '') + (mat.userData.noLean ? '|nolean' : '|lean') + (mat.userData.hdBack ? '|back' : '');
+  mat.customProgramCacheKey = () => (prevKey ? prevKey() : '') + (mat.userData.noLean ? '|nolean' : '|lean') + (mat.userData.hdBack ? '|back' : '') + (typeof mat.userData.hdPull === 'number' ? `|pull${mat.userData.hdPull}` : '');
   return mat;
 }
 

@@ -2,8 +2,10 @@ import { defineConfig, type Plugin } from 'vite';
 import { promises as fs } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
+// Shared with tools/editor-server.mjs.
+import { dataDir, handleProjects, projectDir, projectOf, readList } from './tools/projects-api.mjs';
 
-const DATA_DIR = path.resolve('public/data');
+const ROOT = path.resolve('.');
 const AUDIO_DIR = path.resolve('audio');
 const AUDIO_EXT = /\.(ogg|mp3|wav|m4a|flac)$/i;
 
@@ -21,7 +23,8 @@ async function listAudio(dir = AUDIO_DIR, rel = 'audio'): Promise<string[]> {
 }
 
 /**
- * Dev-server endpoints that let the editor save straight into public/data/.
+ * Dev-server endpoints that let the editor save straight into the project's folder, public/projects/<id>/ (Update 165;
+ * each takes ?project=<id>, see tools/projects-api.mjs for the projects themselves).
  *   GET  /__editor/maps                     → ["map001", ...]
  *   POST /__editor/save?file=maps/x.json    → writes the request body
  *   POST /__editor/upload?file=assets/props/x.png → writes an imported image (or sound)
@@ -47,26 +50,19 @@ function editorApi(): Plugin {
     name: 'editor-api',
     configureServer(server) {
       // Saving from the editor shouldn't make Vite reload the editor page.
-      server.watcher.unwatch(DATA_DIR);
+      server.watcher.unwatch(path.resolve('public/projects'));
       server.watcher.unwatch(path.resolve('public/assets'));
-      // Prop and character models saved this session: Vite only knows the public files it saw at start (and the assets folder
-      // isn't watched), so serve them straight from disk.
+      // Projects' files (Update 165): Vite only knows the public files it saw at start (and the projects folder isn't
+      // watched), so files saved, made or copied this session (maps, models, new projects) are served straight from disk.
+      const TYPES: Record<string, string> = { '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif',
+        '.glb': 'model/gltf-binary', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.m4a': 'audio/mp4' };
       server.middlewares.use(async (req, res, next) => {
-        const m = /^\/(assets\/(?:props|models(?:\/[A-Za-z0-9_-]+)*)\/[A-Za-z0-9_.-]+\.(?:glb|fbx))(?:\?.*)?$/.exec((() => { try { return decodeURI(req.url ?? ''); } catch { return ''; } })());
-        if (!m) return next();
+        let url = '';
+        try { url = decodeURI((req.url ?? '').split('?')[0]); } catch { return next(); }
+        if (!url.startsWith('/projects/') || url.includes('..')) return next();
         try {
-          const data = await fs.readFile(path.resolve('public', m[1]));
-          res.setHeader('Content-Type', m[1].endsWith('.glb') ? 'model/gltf-binary' : 'application/octet-stream');
-          res.end(data);
-        } catch { next(); }
-      });
-      // Update 162: maps made, renamed or deleted this session (the data folder isn't watched either): read from disk.
-      server.middlewares.use(async (req, res, next) => {
-        const m = /^\/data\/(maps\/[A-Za-z0-9_-]+|database|assets)\.json(?:\?.*)?$/.exec(req.url ?? '');
-        if (!m) return next();
-        try {
-          const data = await fs.readFile(path.join(DATA_DIR, `${m[1]}.json`));
-          res.setHeader('Content-Type', 'application/json');
+          const data = await fs.readFile(path.join(ROOT, 'public', url));
+          res.setHeader('Content-Type', TYPES[path.extname(url).toLowerCase()] ?? 'application/octet-stream');
           res.setHeader('Cache-Control', 'no-store');
           res.end(data);
         } catch { send(res, 404, { error: 'Not found' }); }
@@ -77,8 +73,10 @@ function editorApi(): Plugin {
           const url = new URL(req.url, 'http://localhost');
           if (url.pathname === '/__editor/ping') return send(res, 200, { ok: true });
           if (req.method === 'GET' && url.pathname === '/__editor/audio') return send(res, 200, await listAudio());
+          if (await handleProjects(ROOT, url, req, (status: number, body: unknown) => send(res, status, body), readBody)) return;
+          const DATA_DIR: string = dataDir(ROOT, await projectOf(ROOT, url));
           if (req.method === 'GET' && url.pathname === '/__editor/maps') {
-            const files = await fs.readdir(path.join(DATA_DIR, 'maps'));
+            const files = await fs.readdir(path.join(DATA_DIR, 'maps')).catch(() => [] as string[]);
             return send(res, 200, files.filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort());
           }
           if (req.method === 'POST' && url.pathname === '/__editor/save') {
@@ -102,7 +100,7 @@ function editorApi(): Plugin {
           if (req.method === 'POST' && url.pathname === '/__editor/upload') {
             const file = url.searchParams.get('file') ?? '';
             if (!/^assets\/(?:(?:props|tiles|icons|characters|enemies|weapons\/custom)\/[A-Za-z0-9_.-]+\.png|props\/[A-Za-z0-9_.-]+\.(?:glb|fbx)|models\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_.-]+\.(?:glb|fbx)|audio\/[A-Za-z0-9_.-]+\.(?:ogg|mp3|wav|m4a))$/.test(file)) return send(res, 400, { error: 'Invalid file name' });
-            const target = path.resolve('public', file);
+            const target = path.join(projectDir(ROOT, await projectOf(ROOT, url)), file);
             await fs.mkdir(path.dirname(target), { recursive: true });
             await fs.writeFile(target, await readBytes(req));
             return send(res, 200, { ok: true });
@@ -116,15 +114,35 @@ function editorApi(): Plugin {
   };
 }
 
-/** Built site: data/maps.json lists the maps, so the hosted editor (which can't list folders) can offer them all. */
+/** Every file under a folder, as paths relative to it. */
+async function listFiles(dir: string, rel = ''): Promise<string[]> {
+  const out: string[] = [];
+  for (const e of await fs.readdir(dir, { withFileTypes: true }).catch(() => [])) {
+    if (e.name.startsWith('.')) continue;
+    if (e.isDirectory()) out.push(...await listFiles(path.join(dir, e.name), `${rel}${e.name}/`));
+    else out.push(rel + e.name);
+  }
+  return out.sort();
+}
+
+/**
+ * Built site: each project's data/maps.json lists its maps, and data/files.json every file it has (the hosted editor
+ * can't list folders: the map list, and Duplicate project on a tablet, use them).
+ */
 function mapsManifest(): Plugin {
   return {
     name: 'maps-manifest',
     apply: 'build',
     async closeBundle() {
-      const names = (await fs.readdir(path.join(DATA_DIR, 'maps'))).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort();
+      for (const { id } of (await readList(ROOT)).projects as { id: string }[]) {
+        const names = (await fs.readdir(path.join(dataDir(ROOT, id), 'maps')).catch(() => [] as string[])).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort();
+        const out = path.resolve('dist/projects', id, 'data');
+        await fs.mkdir(out, { recursive: true });
+        await fs.writeFile(path.join(out, 'maps.json'), JSON.stringify(names) + '\n', 'utf8');
+        const files = (await listFiles(projectDir(ROOT, id))).filter((f) => /^(?:data|assets)\//.test(f) && f !== 'data/files.json');
+        await fs.writeFile(path.join(out, 'files.json'), JSON.stringify(files) + '\n', 'utf8');
+      }
       await fs.mkdir(path.resolve('dist/data'), { recursive: true });
-      await fs.writeFile(path.resolve('dist/data/maps.json'), JSON.stringify(names) + '\n', 'utf8');
       // The project's audio folders, and their list (the hosted editor can't look inside folders).
       const sounds = await listAudio();
       for (const f of sounds) { const to = path.resolve('dist', f); await fs.mkdir(path.dirname(to), { recursive: true }); await fs.copyFile(path.resolve(f), to); }

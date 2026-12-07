@@ -2,6 +2,7 @@
  * The game: loads data, builds the scene, and runs the frame loop.
  * Systems are kept in their own modules; this file wires them together.
  */
+import { FIRST_PROJECT, chooseGameProject, currentProject, projectPath } from '../shared/projects';
 import { builtinTileArt } from '../art/placeholderArt';
 import { frameLayout, frameRect } from '../world/pixelTiles';
 import { Body3D, Camera3D, type Scene3D, type With3D, ground3D, load3D } from './World3D';
@@ -56,6 +57,7 @@ import { TRANSITIONS, type TransitionKind, playTransition } from '../ui/BattleTr
 import { CombatOverlay } from '../ui/CombatOverlay';
 import { BattleScreen, type FighterView, type VictoryHero, type VictoryLoot, type VictoryReport } from '../ui/BattleScreen';
 import { pickTroop, zoneAt } from '../world/zones';
+import { MonsterGame, type MonsterGameHost } from './monsters/MonsterGame';
 import { type BattleEntry, type BattleHost, TurnBattle } from './battle/TurnBattle';
 import { type BattleAddition, type BattleSpell, type Battler, type Opening, enemyAgility, weighted } from './battle/rules';
 import { BATTLE_AILMENT, type BattleAilment, BattleStatus, turnsFromSeconds } from './battle/status';
@@ -366,6 +368,10 @@ export class Game {
   /** Turn-based battles (Database → Combat → Battle system: Turn-based). */
   private battleScreen!: BattleScreen;
   private battle!: TurnBattle;
+  /** Monster collecting (Update 166): on with Database → System → Monster collecting. */
+  private monsters!: MonsterGame;
+  /** A trainer who spotted the hero, walking up (the hero waits). */
+  private spotting: GameEvent | null = null;
   /** Frames since the battle screen opened (the world behind stops being redrawn after a few). */
   private battleFrames = 0;
   /** A battle on a battle map: its 3D stage (its own scene), the map's lights and water, and the field's lighting to go back to. */
@@ -515,7 +521,9 @@ export class Game {
     let mapName: string;
     let mapData: MapData;
     let start: Start | null;
-    let resolve = (path: string) => path;
+    // Update 165: which project (?project=<id>, else the projects list's default); its files live in projects/<id>/.
+    const projectId = await chooseGameProject();
+    let resolve = (path: string) => projectPath(path);
     let assets: AssetRegistry;
     if (pt) {
       this.db = pt.db;
@@ -526,7 +534,7 @@ export class Game {
       this.handedMaps = { ...(pt.maps ?? {}), [pt.mapName]: pt.map };
       // Images handed over by the editor; anything else loads from the project as usual.
       const urls = new Map(Object.entries(pt.files ?? {}).map(([path, blob]) => [path, URL.createObjectURL(blob)]));
-      resolve = (path) => urls.get(path) ?? path;
+      resolve = (path) => urls.get(path) ?? projectPath(path);
     } else {
       if (location.protocol === 'file:') throw new Error('Open the game from the editor’s ▶ Playtest button. Opened as a file, it plays the map the editor hands it.');
       this.db = await loadDatabase();
@@ -587,12 +595,18 @@ export class Game {
     };
     setUiSound((s) => this.audio.play(s));
     this.isPlaytest = !!pt;
-    this.saves = new SaveStore(this.db.title || 'game', !!pt);
-    this.settingsStore = new SettingsStore(this.db.title || 'game', !!pt);
+    // Saves and settings are kept per project (the first project's id matches the key its saves always had).
+    this.saves = new SaveStore(projectId, !!pt);
+    this.settingsStore = new SettingsStore(projectId, !!pt);
     // The game's own default settings (controls, HUD…), for players who haven't changed any yet.
     this.settingsStore.projectDefaults = await loadProjectSettings();
     this.settings = this.settingsStore.load();
     this.setup();
+    await this.monsters.load();
+    // Update 170: pieces of the HUD the game turns off (Database → Menus → HUD).
+    const off = this.db.menus?.hudOff ?? {};
+    for (const k of ['gold', 'minimap', 'run', 'jump'] as const) document.body.classList.toggle(`hud-off-${k}`, !!off[k]);
+    if (off.playtestPanel) this.debug.setVisible(false);
     // A playtest that skips the title starts as a new game would: with the starting party.
     const preview = pt?.battle?.enemies.length ? pt.battle : null;
     if (pt && (this.db.menus?.skipTitleInPlaytest || preview)) this.startParty();
@@ -675,6 +689,8 @@ export class Game {
     this.overlay.setProjector(this.projector);
     this.battleScreen = new BattleScreen(this.ui, this.input);
     this.battle = new TurnBattle(this.battleScreen, this.battleHost());
+    this.monsters = new MonsterGame(this.monsterHost());
+    this.battle.external = this.monsters;
     this.battleScreen.onSound = (n) => this.audio.play(n);
     this.combatCfg = combatFromDb(this.db);
     this.progress = new Progression(this.combatCfg);
@@ -812,7 +828,9 @@ export class Game {
       setPin: (p) => { this.state.pin = p; },
     });
     this.bubbles = new BubbleLayer(this.ui);
-    this.achBook = new AchievementBook(`hd2d:${this.db.title || 'game'}${this.isPlaytest ? ':playtest' : ''}:achievements`);
+    // Per project (the first project keeps the key it always had, named after its title).
+    const achName = currentProject() === FIRST_PROJECT ? this.db.title || 'game' : `project-${currentProject()}`;
+    this.achBook = new AchievementBook(`hd2d:${achName}${this.isPlaytest ? ':playtest' : ''}:achievements`);
     // Unlocks already earned are passed on to a store's achievements (Steam through a desktop wrapper), if there is one.
     for (const id of this.achBook.all) platformUnlock(id);
     this.achToast = new AchievementToast(this.ui, () => this.audio.play('achievement'));
@@ -979,6 +997,7 @@ export class Game {
         if (!list.length) return;
         this.startBattle(list, 'normal', { canRun: !!c.canRun, lose: c.lose ?? 'respawn', resultVar: c.resultVar, music: c.music, scripted: true, stage: c.map || undefined, pick });
       },
+      monster: (c) => this.monsters.command(c),
       busy: () => this.battle.active || this.battlePending || !!this.sleeping || this.restScreen.isOpen || this.lockpick.isOpen || this.tutorialPop.isOpen || this.flightPick || !!this.flight,
       sleep: (c) => this.startSleep(c),
       statRank: (c) => { const n = this.setStatRank(c.hero, c.stat, c.rank); return n.length ? `${n.join(', ')}: ${ATTR_INFO[c.stat].name} now grows at Rank ${c.rank}.` : null; },
@@ -2033,9 +2052,12 @@ export class Game {
     return this.map.isBlocked(x, z) || this.events.some((e) => e.solid && e.covers(x, z));
   }
 
+  /** The event started last (Update 169: a trainer battle shows its character). */
+  private lastEvent: GameEvent | null = null;
   private runEvent(ev: GameEvent): void {
     if (ev.page?.respawn) this.setRespawn();
     if (!ev.page || !ev.page.commands.length) return;
+    this.lastEvent = ev;
     if (ev.onMap) {
       ev.facePlayer(this.player.position.x, this.player.position.z);
       this.player.faceToward(...ev.nearest(this.player.position.x, this.player.position.z));
@@ -2153,6 +2175,7 @@ export class Game {
       if (auto) { auto.autoDone = true; this.runEvent(auto); }
       else if (this.timeWarp && this.timeWarp.pop < 0) this.player.animate(dt, false);
       else if (this.nextGlobal()) this.player.animate(dt, false);
+      else if (this.spotting) this.player.animate(dt, false);
       else {
         for (let k = 0; k < QUICK_SLOTS; k++) if (this.input.consume(`quick${k + 1}` as Action)) this.useQuick(k);
         this.updatePlayer(dt);
@@ -2877,6 +2900,7 @@ export class Game {
       ...(this.combat.heroStatus.list.length ? { status: this.combat.heroStatus.toJSON() } : {}),
       ...(Object.keys(this.heroAilments).length ? { heroAilments: { ...this.heroAilments } } : {}),
       inventory: this.inventory.toJSON(),
+      ...(this.monsters.toJSON() ? { monsters: this.monsters.toJSON() } : {}),
       progress: this.progress.toJSON(),
       ...(this.party.members.length ? { party: this.party.toJSON() } : {}),
       ...(this.heroAt ? { heroAt: this.heroAt } : {}),
@@ -2932,7 +2956,7 @@ export class Game {
   /** Load a save: fade out, rebuild its map with everything as it was, fade in. */
   private loadSave(d: SaveData): void {
     this.battle.abort();
-    this.battleSound = null; this.outro = null;
+    this.battleSound = null; this.outro = null; this.spotting = null;
     // Loading from the pause menu's System tab: the pause menu goes first (it stayed on top while the scene faded).
     if (this.pauseShell.isOpen) this.closePause();
     // Loading from the title (Continue or Load Game) leaves the title: hero, status bars and camera come back,
@@ -2963,6 +2987,7 @@ export class Game {
         this.time.set(d.hour, true);
         this.respawnPoint = d.respawn;
         this.inventory.load(d.inventory ?? Inventory.fresh(this.db).toJSON(), this.bagSize);
+        this.monsters.loadSave(d.monsters);
         this.fixEquipSlots();
         this.progress.load(d.progress, this.heroBase());
         this.party.load(d.party);
@@ -4817,7 +4842,7 @@ export class Game {
     const k = tab ? Math.max(0, tabs.indexOf(tab)) : 0;
     // Its tabs on the triggers, the Journal's on the bumpers (Update 141).
     tabSwap.on = true;
-    this.pauseShell.show(tabs.map((o) => ({ id: o, label: pauseLabel(m, o), icon: PAUSE_ICONS[o] })), k,
+    this.pauseShell.show(tabs.map((o) => ({ id: o, label: o === 'status' && this.monsters.on ? 'Team' : pauseLabel(m, o), icon: PAUSE_ICONS[o] })), k,
       [this.input.label('subPrev'), this.input.label('subNext')], (to) => { uiSound('menuMove'); this.showPauseTab(to); });
     this.showPauseTab(k);
   }
@@ -4884,7 +4909,26 @@ export class Game {
   private settingsOpen = false;
   private openSettingsMenu(): void {
     this.settingsOpen = true;
+    if (this.monsters.on) { this.openStartMenu(); return; }
     this.openSettings({ onBack: () => { this.settingsOpen = false; } });
+  }
+
+  /**
+   * Update 168: monster collecting's Start menu (Esc, a controller's START or the ☰ button at the top right), in
+   * place of the Map / Bag / Party buttons.
+   */
+  private openStartMenu(): void {
+    const m = this.db.menus, anywhere = this.db.saving?.anywhere !== false, back = () => this.menu.back();
+    const items: MenuItem[] = [
+      { label: 'Team', icon: PAUSE_ICONS.status, pick: () => this.monsters.openTeam(undefined, () => {}) },
+      { label: 'Bag', icon: PAUSE_ICONS.items, pick: () => { this.menu.close(); this.settingsOpen = false; this.openBackpack(); } },
+      { label: 'Save', icon: PAUSE_ICONS.saveLoad, detail: anywhere ? undefined : 'Only at save points', disabled: !anywhere || !!m?.pauseHidden?.saveLoad, pick: () => this.openSaveScreen(false) },
+      { label: 'Load', icon: PAUSE_ICONS.journal, disabled: !this.saves.latest() || !!m?.pauseHidden?.saveLoad, pick: () => this.openLoadScreen() },
+      { label: pauseLabel(m, 'settings'), icon: PAUSE_ICONS.settings, pick: () => this.openSettings({ onBack: () => {} }) },
+      ...(m?.pauseHidden?.quitToTitle ? [] : [{ label: pauseLabel(m, 'quitToTitle'), icon: PAUSE_ICONS.quitToTitle, pick: () => this.confirmQuit() }]),
+      { label: 'Close', pick: () => { back(); this.settingsOpen = false; } },
+    ];
+    this.menu.push('Menu', items, { onBack: () => { this.settingsOpen = false; } });
   }
 
   /** Inner tabs remembered while the game runs (the bag's pocket, the Journal's page). */
@@ -4896,7 +4940,7 @@ export class Game {
     this.pauseShell.select(k);
     const done = () => this.closePause(), group = this.pauseShell.group();
     switch (this.pauseShell.tab as PauseOption) {
-      case 'status': this.partyScreen.show(done, group); break;
+      case 'status': if (this.monsters.on) this.monsters.openTeam(group, done); else this.partyScreen.show(done, group); break;
       case 'items': this.openInventory(this.invTab, done); break;
       case 'journal': this.openJournal(this.journalTab, done); break;
       case 'map': this.worldMap.show(done, group); this.drawWorldArt(); break;
@@ -5751,6 +5795,7 @@ export class Game {
 
   /** Random encounters (the map's table, turn-based mode): count the tiles walked, and now and then a battle. */
   private updateEncounters(): void {
+    if (this.monsters.on) { this.monsterEncounters(); return; }
     const m = this.mapData, t = m?.encounters, p = this.player.position;
     const hasZones = (!!m?.zoneGrid || !!m?.volumes?.some((v) => v.kind === 'encounter')) && !!m.zones && Object.values(m.zones).some((z) => z.troops.length);
     if ((!t?.enemies.length && !hasZones) || this.onTitle || this.transfer || this.dying || this.battle.active || this.battlePending || this.interpreter.running) { this.encounterFrom = null; return; }
@@ -5806,6 +5851,71 @@ export class Game {
     const list: { def: EnemyDef; hp: number; enemy: null }[] = [];
     for (let k = 0; k < n; k++) { const pick = weighted(table)!, def = this.levelled(defs.get(pick.enemy)!, t!.levels); list.push({ def, hp: def.hp, enemy: null }); }
     this.startBattle(list, opening, { pick: this.pickFor() });
+  }
+
+  /** Monster collecting: a trainer who sees the player walks up; a step into tall grass may meet a wild creature. */
+  private monsterEncounters(): void {
+    if (this.onTitle || this.transfer || this.dying || this.battle.active || this.battlePending || this.interpreter.running || this.battleGrace > 0 || !this.map) return;
+    // Update 170: with grid movement, only whole tiles count (the one reached last), and the hero stops on it.
+    const grid = this.motion.grid, at = grid ? this.motion.landed : null;
+    if (grid && !at) return;
+    const p = at ?? this.player.position;
+    const seen = this.monsters.spot(this.events, p.x, p.z);
+    if (seen) {
+      // Spotted: a sting, the hero stops, the trainer walks up, then their event (the challenge) runs.
+      if (grid) { this.motion.halt(); this.syncPlayer(); }
+      this.spotting = seen.ev;
+      this.moveTarget = null;
+      this.audio.play('target');
+      this.player.faceToward(seen.ev.x + 0.5, seen.ev.z + 0.5);
+      seen.ev.walkTo(seen.tx, seen.tz, () => { this.spotting = null; this.runEvent(seen.ev); });
+      return;
+    }
+    if (this.motion.swimming || this.motion.airborne || safeAt(this.mapData, p.x, p.z)) return;
+    const k = Math.floor(p.z) * this.map.w + Math.floor(p.x);
+    if (this.monsters.step(k, this.rustlers.has(k), this.mapName) && grid) { this.motion.halt(); this.syncPlayer(); }
+  }
+
+  private monsterHost(): MonsterGameHost {
+    return {
+      db: () => this.db,
+      resolve: (p) => this.resolveFile(p),
+      screen: this.battleScreen,
+      sound: (s) => this.audio.play(s),
+      cry: (src, seed) => this.audio.cry(src || undefined, seed),
+      heroFigure: () => { try { return this.sprites.standingFrame('mon:hero-back', this.db.characters[this.db.player], 'up', 0); } catch { return null; } },
+      eventFigure: () => {
+        const id = this.lastEvent?.page?.character, look = id ? this.db.characters[id] : undefined;
+        if (!look) return null;
+        try { return this.sprites.standingFrame(`mon:trainer:${id}`, look, 'down', 0); } catch { return null; }
+      },
+      items: this.items,
+      inventory: { count: (id) => this.inventory.count(id), add: (id, n) => this.inventory.add(id, n), remove: (id, n) => this.inventory.remove(id, n) },
+      itemIcon: (id) => this.itemIcon(id),
+      intro: (start) => {
+        this.battlePending = true;
+        this.moveTarget = null;
+        this.endFishing();
+        this.battleIntro(() => { this.battlePending = false; start(); });
+      },
+      outro: (done) => {
+        this.battleSound = { music: '', hush: true, fade: 1.6 };
+        this.battleScreen.fadeOut(1.4);
+        this.fade = { from: this.post.fade, to: 1, t: 0, duration: 1.6 };
+        this.outro = { done };
+      },
+      afterBattle: () => { this.battleGrace = this.combatCfg.turnBased.grace; this.encounterWalked = 0; },
+      switchOn: (id) => this.state.getSwitch(id),
+      setSwitch: (id, on) => { this.state.setSwitch(id, on); this.refreshEvents(); },
+      setVar: (id, v) => { this.state.setVar(id, v); this.refreshEvents(); },
+      where: () => ({ map: this.mapName, x: this.motion.x, z: this.motion.z, dir: this.player.dir }),
+      sendTo: (map, x, z, dir) => this.requestTransfer(map, { x, z, dir }, 'black'),
+      stopEvent: () => this.interpreter.stop(),
+      notice: (t) => this.menu.notice(t),
+      log: (t) => this.log.add(t, 'info'),
+      playerName: () => mainHero(this.db).name,
+      menu: { push: (t, i, o) => this.menu.push(t, i, o), back: () => this.menu.back(), refresh: (i, n) => this.menu.refresh(i, n) },
+    };
   }
 
   /** Single mode: how foes come out: the troop's or event's own choice, else this map's, else Database → Combat's. */
@@ -7061,7 +7171,9 @@ export class Game {
       if (!rustles) continue;
       const m = new THREE.Matrix4(), pos = new THREE.Vector3(), q = new THREE.Quaternion(), scale = new THREE.Vector3();
       slot.mesh.getMatrixAt(slot.index, m); m.decompose(pos, q, scale);
-      const k = Math.floor(p.z) * this.map.w + Math.floor(p.x), list = this.rustlers.get(k) ?? [];
+      // Props on the tile grid (tall grass) stand on their tile's front edge: the tile is the one behind it.
+      const tz = d.foot ? Math.ceil(p.z - 1e-6) - 1 : Math.floor(p.z);
+      const k = tz * this.map.w + Math.floor(p.x), list = this.rustlers.get(k) ?? [];
       // Flat-mode props (Update 152) twist where they lie instead of tipping over.
       list.push({ slot, pos, scale, t: 0, flat: !!d.ground }); this.rustlers.set(k, list);
     }
@@ -7248,7 +7360,12 @@ export class Game {
     this.interpreter.stop();
     this.requestTransfer(this.db.startMap, { x: st.x, z: st.z, dir: st.dir }, 'black', {
       slow: true,
-      after: () => { this.uiIn(); this.nextSetup(); this.state.realDay = realDayKey(); this.fireGlobal('newGame'); },
+      after: () => {
+        this.uiIn(); this.nextSetup(); this.state.realDay = realDayKey();
+        // Monster collecting: the first partner, before the game's own new-game events.
+        if (this.monsters.wantsStarter()) this.globalQueue.push({ id: 'monster-starter', commands: [{ cmd: 'monster', op: 'starter' }] });
+        this.fireGlobal('newGame');
+      },
       before: () => {
         this.bankPickups('discard');
         this.log.clearFeed();
@@ -7260,6 +7377,7 @@ export class Game {
         this.respawnPoint = null;
         this.playTime = 0;
         this.inventory.load(Inventory.fresh(this.db).toJSON(), this.bagSize);
+        this.monsters.fresh();
         // Key items to use (Cut, Bow, a lantern…) start on the free quick slots (Update 132).
         for (const st of this.inventory.slots) {
           const d = st ? this.items.get(st.id) : undefined, k = this.inventory.quick.indexOf(null);
@@ -7281,7 +7399,7 @@ export class Game {
 
   private quitToTitle(): void {
     this.battle.abort();
-    this.battleSound = null; this.outro = null;
+    this.battleSound = null; this.outro = null; this.spotting = null;
     if (this.pauseShell.isOpen) this.closePause();
     this.menu.close();
     this.interpreter.stop();
@@ -7291,7 +7409,7 @@ export class Game {
     const tb = this.db.menus?.titleBackground, titleMap = tb?.kind === 'map' && tb.map ? tb.map : this.db.startMap;
     this.requestTransfer(titleMap, titleMap === this.db.startMap && !(tb?.kind === 'map' && tb.map) ? { x: st.x, z: st.z, dir: st.dir } : { x: tb?.x ?? 0.5, z: tb?.z ?? 0.5 }, 'black', {
       slow: true,
-      before: () => { this.bankPickups('discard'); this.log.clearFeed(); this.state.load({}); this.applyForms(); this.applyForge(); this.state.initAbilities(this.db.abilities); this.stats.refill(); this.time.set(this.db.startHour, true); this.respawnPoint = null; this.playTime = 0; this.inventory.load(Inventory.fresh(this.db).toJSON(), this.bagSize); this.progress.load(undefined, this.heroBase()); this.combat.heroStatus.clear(); this.heroAilments = {}; this.quests.load(undefined); this.party.load(undefined); this.heroAt = 0; this.visited.clear(); this.explored.clear(); this.syncSkills(); this.rings.off(); this.refreshRing(); },
+      before: () => { this.bankPickups('discard'); this.log.clearFeed(); this.state.load({}); this.applyForms(); this.applyForge(); this.state.initAbilities(this.db.abilities); this.stats.refill(); this.time.set(this.db.startHour, true); this.respawnPoint = null; this.playTime = 0; this.inventory.load(Inventory.fresh(this.db).toJSON(), this.bagSize); this.progress.load(undefined, this.heroBase()); this.combat.heroStatus.clear(); this.heroAilments = {}; this.quests.load(undefined); this.monsters.fresh(); this.party.load(undefined); this.heroAt = 0; this.visited.clear(); this.explored.clear(); this.syncSkills(); this.rings.off(); this.refreshRing(); },
       fresh: true,
       after: () => this.openTitle(),
     });
@@ -7470,7 +7588,8 @@ export class Game {
     setView2D(twoD, this.db.playerLayer ?? 10);
     setBody2D(twoD);
     // Update 162: the hero walks freely again (as before Update 152); tile-by-tile steps only when a game asks for them.
-    this.motion.grid = twoD && !!this.db.gridMove2D;
+    // Update 168: on 2.5D maps too (not 3D scenes, not with the turning camera).
+    this.motion.grid = !!this.db.gridMove2D && (twoD || (!this.w3 && !this.freeCamOn));
     // 2D: nothing comes near the camera, so its near plane moves close to the ground for finer depth (layers, sorting).
     const near = twoD ? Math.max(0.5, this.overworldCam.distance * 0.4) : 0.5;
     if (this.camera.near !== near) { this.camera.near = near; this.camera.updateProjectionMatrix(); }

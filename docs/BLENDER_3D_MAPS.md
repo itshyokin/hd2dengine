@@ -138,4 +138,4 @@ GitHub refuses any file over **100 MB**, and big files load slowly. A whole map 
    hero as they walk). Either way it never looks up from under the ground or straight down.
 
 To change the place, edit it in Blender, export over the same file and choose it again (or replace the file in
-`public/assets/maps/`).
+`public/projects/<project>/assets/maps/`).

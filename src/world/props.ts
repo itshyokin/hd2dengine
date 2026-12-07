@@ -1,6 +1,6 @@
 /**
  * The prop catalog: built-in props (art generated in code) plus props imported from images
- * (public/data/assets.json). Shared by the game and the editor.
+ * (the project's data/assets.json). Shared by the game and the editor.
  */
 import { migratePlateaus, migrateWaterTiles } from './heights';
 import type { AssetRegistry, LegacyLightData, LightData, MapData, PropData, PropDef } from './types';

@@ -1,0 +1,491 @@
+{
+  "name": "Willowby Town & Route 1",
+  "width": 30,
+  "height": 23,
+  "border": {
+    "kind": "forest",
+    "seed": 42
+  },
+  "music": "builtin:field",
+  "ambience": "builtin:forest",
+  "ambienceNight": "builtin:night",
+  "season": "summer",
+  "terrain": [
+    "..............................",
+    "..............==..............",
+    "..............==..............",
+    "..............==..............",
+    "..............==..............",
+    "...~~~~.......==..............",
+    "...~~~~~......==..............",
+    "....~~~.......==..............",
+    "..............==..............",
+    "..............==..............",
+    "..............==..............",
+    "..............==..............",
+    "..............==..............",
+    "..............==..............",
+    "..............==..............",
+    ".....=........==....=.........",
+    "...========================...",
+    ".............===..............",
+    "..............==..............",
+    "..............==..............",
+    ".....=........==.....=........",
+    ".....===================......",
+    ".............................."
+  ],
+  "heights": [
+    "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+    "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+    "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+    "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+    "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+    "0 0 0 -2 -2 -2 -2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+    "0 0 0 -2 -2 -2 -2 -2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+    "0 0 0 0 -2 -2 -2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+    "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+    "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+    "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+    "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+    "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+    "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+    "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+    "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+    "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+    "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+    "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+    "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+    "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+    "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+    "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+  ],
+  "water": [
+    ". . . . . . . . . . . . . . . . . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . . . . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . . . . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . . . . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . . . . . . . . . . . . . . . . .",
+    ". . . 0 0 0 0 . . . . . . . . . . . . . . . . . . . . . . .",
+    ". . . 0 0 0 0 0 . . . . . . . . . . . . . . . . . . . . . .",
+    ". . . . 0 0 0 . . . . . . . . . . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . . . . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . . . . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . . . . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . . . . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . . . . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . . . . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . . . . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . . . . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . . . . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . . . . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . . . . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . . . . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . . . . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . . . . . . . . . . . . . . . . .",
+    ". . . . . . . . . . . . . . . . . . . . . . . . . . . . . ."
+  ],
+  "lights": [],
+  "events": [
+    {
+      "id": 1,
+      "name": "Route 1 sign",
+      "x": 12,
+      "z": 12,
+      "pages": [
+        {
+          "sprite": "sign",
+          "trigger": "action",
+          "solid": true,
+          "commands": [
+            {
+              "cmd": "text",
+              "text": "North: Route 1. South: Willowby Town. Wild creatures live in the tall grass!"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Care Center door",
+      "x": 20,
+      "z": 14,
+      "pages": [
+        {
+          "trigger": "action",
+          "commands": [
+            {
+              "cmd": "text",
+              "text": "Welcome to the Care Center! Let me take care of your creatures.",
+              "speaker": "Nurse Joy"
+            },
+            {
+              "cmd": "monster",
+              "op": "care"
+            },
+            {
+              "cmd": "text",
+              "text": "We hope to see you again!",
+              "speaker": "Nurse Joy"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Lab door",
+      "x": 21,
+      "z": 19,
+      "pages": [
+        {
+          "trigger": "action",
+          "commands": [
+            {
+              "cmd": "text",
+              "text": "The Lab is closed today."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Home door",
+      "x": 5,
+      "z": 14,
+      "pages": [
+        {
+          "trigger": "action",
+          "commands": [
+            {
+              "cmd": "text",
+              "text": "It's your home. Mom said to go out and make some friends!"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "House door",
+      "x": 5,
+      "z": 19,
+      "pages": [
+        {
+          "trigger": "action",
+          "commands": [
+            {
+              "cmd": "text",
+              "text": "The door is locked."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Kid",
+      "x": 10,
+      "z": 14,
+      "pages": [
+        {
+          "character": "kid",
+          "dir": "down",
+          "trigger": "action",
+          "solid": true,
+          "facePlayer": true,
+          "commands": [
+            {
+              "cmd": "text",
+              "text": "Did you know? You can earn Exp just by caring for your creatures!",
+              "speaker": "Kid"
+            },
+            {
+              "cmd": "text",
+              "text": "That part is coming soon, though.",
+              "speaker": "Kid"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Bug Fan Lin",
+      "x": 17,
+      "z": 8,
+      "pages": [
+        {
+          "character": "lin",
+          "dir": "left",
+          "trigger": "action",
+          "solid": true,
+          "facePlayer": true,
+          "commands": [
+            {
+              "cmd": "text",
+              "text": "Hey! My bugs are the best! Let's battle!",
+              "speaker": "Bug Fan Lin"
+            },
+            {
+              "cmd": "monster",
+              "op": "trainer",
+              "trainer": "Bug Fan Lin",
+              "team": [
+                {
+                  "species": "buzzlet",
+                  "level": 3
+                },
+                {
+                  "species": "buzzlet",
+                  "level": 4
+                }
+              ],
+              "sight": 4,
+              "beaten": "beat_lin"
+            },
+            {
+              "cmd": "text",
+              "text": "My bugs need a nap...",
+              "speaker": "Bug Fan Lin"
+            }
+          ]
+        },
+        {
+          "condition": {
+            "switch": "beat_lin",
+            "is": true
+          },
+          "character": "lin",
+          "dir": "left",
+          "trigger": "action",
+          "solid": true,
+          "facePlayer": true,
+          "commands": [
+            {
+              "cmd": "text",
+              "text": "My bugs need a nap...",
+              "speaker": "Bug Fan Lin"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "buildings": [
+    {"name":"Home","x":3,"z":12,"w":5,"d":3,"height":2,"wall":"plaster","roof":"shingle","doors":[{"side":"front","at":2}],"windows":"few"},
+    {"name":"Care Center","x":18,"z":12,"w":5,"d":3,"height":2.3,"wall":"plaster","roof":"slate","doors":[{"side":"front","at":2}],"windows":"many"},
+    {"name":"House","x":3,"z":17,"w":5,"d":3,"height":2,"wall":"timber","roof":"shingle","doors":[{"side":"front","at":2}],"windows":"few"},
+    {"name":"Lab","x":18,"z":17,"w":6,"d":3,"height":2.6,"wall":"stone","roof":"slate","doors":[{"side":"front","at":3}],"windows":"many"}
+  ],
+  "props": [
+    {"type":"oak","x":0.47,"z":0.6},
+    {"type":"pine","x":1.44,"z":0.6},
+    {"type":"pine","x":2.52,"z":0.6},
+    {"type":"oak","x":3.43,"z":0.6},
+    {"type":"pine","x":4.51,"z":0.6},
+    {"type":"pine","x":5.48,"z":0.6},
+    {"type":"oak","x":6.43,"z":0.6},
+    {"type":"pine","x":7.5,"z":0.6},
+    {"type":"pine","x":8.43,"z":0.6},
+    {"type":"oak","x":9.49,"z":0.6},
+    {"type":"pine","x":10.43,"z":0.6},
+    {"type":"pine","x":11.43,"z":0.6},
+    {"type":"oak","x":12.49,"z":0.6},
+    {"type":"pine","x":13.55,"z":0.6},
+    {"type":"pine","x":14.44,"z":0.6},
+    {"type":"oak","x":15.46,"z":0.6},
+    {"type":"pine","x":16.52,"z":0.6},
+    {"type":"pine","x":17.57,"z":0.6},
+    {"type":"oak","x":18.51,"z":0.6},
+    {"type":"pine","x":19.48,"z":0.6},
+    {"type":"pine","x":20.58,"z":0.6},
+    {"type":"oak","x":21.43,"z":0.6},
+    {"type":"pine","x":22.56,"z":0.6},
+    {"type":"pine","x":23.47,"z":0.6},
+    {"type":"oak","x":24.44,"z":0.6},
+    {"type":"pine","x":25.44,"z":0.6},
+    {"type":"pine","x":26.47,"z":0.6},
+    {"type":"oak","x":27.55,"z":0.6},
+    {"type":"pine","x":28.45,"z":0.6},
+    {"type":"pine","x":29.51,"z":0.6},
+    {"type":"pine","x":0.52,"z":1.6},
+    {"type":"pine","x":1.48,"z":1.6},
+    {"type":"tall_grass","x":4.5,"z":1.5},
+    {"type":"tall_grass","x":5.5,"z":1.5},
+    {"type":"tall_grass","x":6.5,"z":1.5},
+    {"type":"tall_grass","x":7.5,"z":1.5},
+    {"type":"tall_grass","x":8.5,"z":1.5},
+    {"type":"tall_grass","x":9.5,"z":1.5},
+    {"type":"tall_grass","x":20.5,"z":1.5},
+    {"type":"tall_grass","x":21.5,"z":1.5},
+    {"type":"tall_grass","x":22.5,"z":1.5},
+    {"type":"tall_grass","x":23.5,"z":1.5},
+    {"type":"tall_grass","x":24.5,"z":1.5},
+    {"type":"tall_grass","x":25.5,"z":1.5},
+    {"type":"pine","x":28.51,"z":1.6},
+    {"type":"oak","x":29.43,"z":1.6},
+    {"type":"pine","x":0.43,"z":2.6},
+    {"type":"tall_grass","x":4.5,"z":2.5},
+    {"type":"tall_grass","x":5.5,"z":2.5},
+    {"type":"tall_grass","x":6.5,"z":2.5},
+    {"type":"tall_grass","x":7.5,"z":2.5},
+    {"type":"tall_grass","x":8.5,"z":2.5},
+    {"type":"tall_grass","x":9.5,"z":2.5},
+    {"type":"tall_grass","x":20.5,"z":2.5},
+    {"type":"tall_grass","x":21.5,"z":2.5},
+    {"type":"tall_grass","x":22.5,"z":2.5},
+    {"type":"tall_grass","x":23.5,"z":2.5},
+    {"type":"tall_grass","x":24.5,"z":2.5},
+    {"type":"tall_grass","x":25.5,"z":2.5},
+    {"type":"pine","x":29.45,"z":2.6},
+    {"type":"oak","x":0.53,"z":3.6},
+    {"type":"tall_grass","x":4.5,"z":3.5},
+    {"type":"tall_grass","x":5.5,"z":3.5},
+    {"type":"tall_grass","x":6.5,"z":3.5},
+    {"type":"tall_grass","x":7.5,"z":3.5},
+    {"type":"tall_grass","x":22.5,"z":3.5},
+    {"type":"tall_grass","x":23.5,"z":3.5},
+    {"type":"tall_grass","x":24.5,"z":3.5},
+    {"type":"tall_grass","x":25.5,"z":3.5},
+    {"type":"pine","x":29.49,"z":3.6},
+    {"type":"pine","x":0.47,"z":4.6},
+    {"type":"oak","x":29.51,"z":4.6},
+    {"type":"pine","x":0.49,"z":5.6},
+    {"type":"tall_grass","x":21.5,"z":5.5},
+    {"type":"tall_grass","x":22.5,"z":5.5},
+    {"type":"tall_grass","x":23.5,"z":5.5},
+    {"type":"tall_grass","x":24.5,"z":5.5},
+    {"type":"tall_grass","x":25.5,"z":5.5},
+    {"type":"tall_grass","x":26.5,"z":5.5},
+    {"type":"pine","x":29.47,"z":5.6},
+    {"type":"oak","x":0.55,"z":6.6},
+    {"type":"tall_grass","x":21.5,"z":6.5},
+    {"type":"tall_grass","x":22.5,"z":6.5},
+    {"type":"tall_grass","x":23.5,"z":6.5},
+    {"type":"tall_grass","x":24.5,"z":6.5},
+    {"type":"tall_grass","x":25.5,"z":6.5},
+    {"type":"tall_grass","x":26.5,"z":6.5},
+    {"type":"pine","x":29.53,"z":6.6},
+    {"type":"pine","x":0.46,"z":7.6},
+    {"type":"tall_grass","x":21.5,"z":7.5},
+    {"type":"tall_grass","x":22.5,"z":7.5},
+    {"type":"tall_grass","x":23.5,"z":7.5},
+    {"type":"tall_grass","x":24.5,"z":7.5},
+    {"type":"tall_grass","x":25.5,"z":7.5},
+    {"type":"tall_grass","x":26.5,"z":7.5},
+    {"type":"oak","x":29.51,"z":7.6},
+    {"type":"pine","x":0.5,"z":8.6},
+    {"type":"tall_grass","x":2.5,"z":8.5},
+    {"type":"tall_grass","x":3.5,"z":8.5},
+    {"type":"tall_grass","x":4.5,"z":8.5},
+    {"type":"tall_grass","x":5.5,"z":8.5},
+    {"type":"pine","x":29.56,"z":8.6},
+    {"type":"oak","x":0.54,"z":9.6},
+    {"type":"tall_grass","x":2.5,"z":9.5},
+    {"type":"tall_grass","x":3.5,"z":9.5},
+    {"type":"tall_grass","x":4.5,"z":9.5},
+    {"type":"tall_grass","x":5.5,"z":9.5},
+    {"type":"oak","x":24.47,"z":9.6},
+    {"type":"pine","x":25.58,"z":9.6},
+    {"type":"pine","x":29.44,"z":9.6},
+    {"type":"pine","x":0.49,"z":10.6},
+    {"type":"tall_grass","x":2.5,"z":10.5},
+    {"type":"tall_grass","x":3.5,"z":10.5},
+    {"type":"tall_grass","x":4.5,"z":10.5},
+    {"type":"tall_grass","x":5.5,"z":10.5},
+    {"type":"pine","x":10.54,"z":10.6},
+    {"type":"oak","x":11.44,"z":10.6},
+    {"type":"pine","x":18.5,"z":10.6},
+    {"type":"pine","x":19.43,"z":10.6},
+    {"type":"oak","x":29.53,"z":10.6},
+    {"type":"pine","x":0.54,"z":11.6},
+    {"type":"oak","x":1.51,"z":11.6},
+    {"type":"pine","x":2.56,"z":11.6},
+    {"type":"pine","x":3.47,"z":11.6},
+    {"type":"oak","x":4.53,"z":11.6},
+    {"type":"pine","x":5.52,"z":11.6},
+    {"type":"pine","x":6.51,"z":11.6},
+    {"type":"oak","x":7.49,"z":11.6},
+    {"type":"pine","x":8.55,"z":11.6},
+    {"type":"pine","x":9.57,"z":11.6},
+    {"type":"oak","x":10.5,"z":11.6},
+    {"type":"pine","x":11.53,"z":11.6},
+    {"type":"pine","x":18.43,"z":11.6},
+    {"type":"oak","x":19.53,"z":11.6},
+    {"type":"pine","x":20.52,"z":11.6},
+    {"type":"pine","x":21.58,"z":11.6},
+    {"type":"oak","x":22.55,"z":11.6},
+    {"type":"pine","x":23.47,"z":11.6},
+    {"type":"pine","x":24.48,"z":11.6},
+    {"type":"oak","x":25.53,"z":11.6},
+    {"type":"pine","x":26.42,"z":11.6},
+    {"type":"pine","x":27.49,"z":11.6},
+    {"type":"oak","x":28.45,"z":11.6},
+    {"type":"pine","x":29.44,"z":11.6},
+    {"type":"oak","x":0.43,"z":12.6},
+    {"type":"pine","x":29.54,"z":12.6},
+    {"type":"pine","x":0.44,"z":13.6},
+    {"type":"flowers","x":3.5,"z":13.6},
+    {"type":"flowers","x":25.5,"z":13.6},
+    {"type":"oak","x":29.46,"z":13.6},
+    {"type":"pine","x":0.48,"z":14.6},
+    {"type":"pine","x":29.56,"z":14.6},
+    {"type":"oak","x":0.43,"z":15.6},
+    {"type":"pine","x":29.49,"z":15.6},
+    {"type":"pine","x":0.51,"z":16.6},
+    {"type":"oak","x":29.56,"z":16.6},
+    {"type":"pine","x":0.55,"z":17.6},
+    {"type":"flowers","x":3.5,"z":17.6},
+    {"type":"flowers","x":25.5,"z":17.6},
+    {"type":"pine","x":29.56,"z":17.6},
+    {"type":"oak","x":0.46,"z":18.6},
+    {"type":"pine","x":29.49,"z":18.6},
+    {"type":"pine","x":0.48,"z":19.6},
+    {"type":"oak","x":29.56,"z":19.6},
+    {"type":"pine","x":0.57,"z":20.6},
+    {"type":"pine","x":29.44,"z":20.6},
+    {"type":"oak","x":0.45,"z":21.6},
+    {"type":"flowers","x":3.5,"z":21.6},
+    {"type":"flowers","x":26.5,"z":21.6},
+    {"type":"pine","x":29.46,"z":21.6},
+    {"type":"pine","x":0.46,"z":22.6},
+    {"type":"pine","x":1.5,"z":22.6},
+    {"type":"oak","x":2.51,"z":22.6},
+    {"type":"pine","x":3.46,"z":22.6},
+    {"type":"pine","x":4.42,"z":22.6},
+    {"type":"oak","x":5.49,"z":22.6},
+    {"type":"pine","x":6.48,"z":22.6},
+    {"type":"pine","x":7.51,"z":22.6},
+    {"type":"oak","x":8.57,"z":22.6},
+    {"type":"pine","x":9.53,"z":22.6},
+    {"type":"pine","x":10.5,"z":22.6},
+    {"type":"oak","x":11.52,"z":22.6},
+    {"type":"pine","x":12.53,"z":22.6},
+    {"type":"pine","x":13.43,"z":22.6},
+    {"type":"oak","x":14.56,"z":22.6},
+    {"type":"pine","x":15.54,"z":22.6},
+    {"type":"pine","x":16.56,"z":22.6},
+    {"type":"oak","x":17.55,"z":22.6},
+    {"type":"pine","x":18.48,"z":22.6},
+    {"type":"pine","x":19.48,"z":22.6},
+    {"type":"oak","x":20.44,"z":22.6},
+    {"type":"pine","x":21.52,"z":22.6},
+    {"type":"pine","x":22.43,"z":22.6},
+    {"type":"oak","x":23.43,"z":22.6},
+    {"type":"pine","x":24.45,"z":22.6},
+    {"type":"pine","x":25.45,"z":22.6},
+    {"type":"oak","x":26.47,"z":22.6},
+    {"type":"pine","x":27.43,"z":22.6},
+    {"type":"pine","x":28.42,"z":22.6},
+    {"type":"oak","x":29.44,"z":22.6},
+    {"type":"tuft","x":7.3,"z":13.7},
+    {"type":"tuft","x":22.3,"z":14.7},
+    {"type":"tuft","x":9.3,"z":18.7},
+    {"type":"tuft","x":27.3,"z":19.7},
+    {"type":"tuft","x":2.3,"z":4.7},
+    {"type":"tuft","x":12.3,"z":6.7}
+  ]
+}

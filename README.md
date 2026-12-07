@@ -50,8 +50,8 @@ on GitHub and keeps your changes **in that browser, on that device** (they're st
     mine* or *Take GitHub's*. Files kept from before this was added always ask once.
   - Only people with write access to the repository can push: anyone else using the online editor only changes their
     own copy, on their own device. Deleting a map or file isn't sent (delete it on the PC).
-- **Save changes as .zip**: only the files you changed, laid out like the project folder (`public/data/…`,
-  `public/assets/…`). On the PC, unzip it into the project folder (replacing files), then commit and push with
+- **Save changes as .zip**: only the files you changed, laid out like the engine folder (`public/projects/<id>/…`,
+  for the open project). On the PC, unzip it into the engine folder (replacing files), then commit and push with
   GitHub Desktop.
 - **Open project .zip…**: a zip of the project folder (or its `public` folder, or a changes zip from another
   device); its maps, database and imported files replace the ones on this device.
@@ -103,7 +103,7 @@ between copies.
 
 **Into the game**: Database → **Characters** → *Import character sheets…* (pick one or many PNGs). Each becomes a
 character for events, enemies or the player (*Player* on its card). *Replace sheet…* updates one after you re-export
-it. Sheets are saved to `public/assets/characters/`. Any RPG Maker MV-style sheet works: 3 frames across × 4 rows
+it. Sheets are saved to the project's `assets/characters/`. Any RPG Maker MV-style sheet works: 3 frames across × 4 rows
 (down, left, right, up), any frame size; characters always stand 1.5 tiles tall.
 
 The builder's source is in `tools/character-builder/src/`; `python tools/character-builder/build.py` rebuilds it.
@@ -316,7 +316,7 @@ imported characters' credits (with licences and links). Scroll with up / down; E
 
 Works in any browser (Firefox, Brave, Chrome, Edge). It starts a tiny editor server
 (`tools/editor-server.mjs`, plain Node.js, nothing to install) in a minimized window and opens the editor in your
-default browser. **Save** writes straight into `public/data/`, and **▶ Playtest** opens the game in a new tab.
+default browser. **Save** writes straight into the open project's folder (`public/projects/<id>/data/`), and **▶ Playtest** opens the game in a new tab.
 Close the minimized “Map Editor” window to stop it; it also stops on its own a few minutes after you close the editor tab.
 
 ### Chrome or Edge only: open `Map Editor.html` directly
@@ -324,7 +324,7 @@ Close the minimized “Map Editor” window to stop it; it also stops on its own
 1. Open `Map Editor.html` (in this folder) with **Google Chrome** or **Microsoft Edge**.
    Tip: right-click it → *Open with* → Chrome/Edge, or drag it onto a browser window.
 2. Click **Choose project folder…** and pick this project folder. Allow the browser to view and edit files.
-3. Edit away. **Save** (Ctrl+S) writes straight into `public/data/`. **▶ Playtest** opens `Playtest.html` with your map.
+3. Edit away. **Save** (Ctrl+S) writes straight into the open project's `public/projects/<id>/data/`. **▶ Playtest** opens `Playtest.html` with your map.
 
 The editor remembers the folder, so next time it's one click (“Open … again”).
 `Playtest.html` is meant to be opened by the Playtest button; it needs an internet connection the first time for its
@@ -338,7 +338,7 @@ With `npm run dev` running, open <http://localhost:5173/editor.html>. Same edito
 
 ### Using the editor
 
-- **Save** (Ctrl+S) writes `public/data/maps/<map>.json` (and `database.json` when the player start or
+- **Save** (Ctrl+S) writes `public/projects/<id>/data/maps/<map>.json` (and `database.json` when the player start or
   starting hour or abilities changed). A hosted or preview copy that can't reach your project offers an export instead.
 - **Map Properties** (button above the layer tabs, or in the Inspector when nothing is selected): the map's settings
   in a window with tabs, like the Database: **General** (name, size, cliff walls, lighting, season, game start),
@@ -494,8 +494,8 @@ In the Props layer, click **+ Image…** (or drop an image on the preview).
 Imported **tiles** have *Make a normal map from the texture*: off, the tile lies flat under the lights (cleaner
 for pixel art); a normal map image of your own is always used.
 
-Saved files: `public/assets/props/<id>.png` (plus `<id>_normal.png`, `<id>_glow.png`) and the list in
-`public/data/assets.json`.
+Saved files (in the project's folder, `public/projects/<id>/`): `assets/props/<id>.png` (plus `<id>_normal.png`,
+`<id>_glow.png`) and the list in `data/assets.json`.
 
 
 ### 3D props (GLB / FBX models)
@@ -948,7 +948,7 @@ them: Freezing before a fight, still Freezing after.
   **Save settings to a file** downloads them all (HUD layout, controls, everything) as a small `.json`, and **Load
   settings from a file…** brings them into another copy of the game: a newer version, the other browser, or the
   hosted game. Choosing the file needs a click or Enter (browsers don't open file pickers from a controller button).
-- **The game's default settings**: put a saved settings file at `public/data/settings.json` and it becomes the
+- **The game's default settings**: put a saved settings file at `public/projects/<id>/data/settings.json` and it becomes the
   starting settings for every player who hasn't changed theirs (controls, HUD layout, picture…). **Restore
   defaults** goes back to it (it asks "Are you sure?" first). A browser that already has settings saved keeps them until Restore defaults.
   The editor does this for you: **Database → Menus → Default settings file → Choose settings file…** takes a file
@@ -1096,6 +1096,112 @@ them: Freezing before a fight, still Freezing after.
   over): handy for playtesting.
 - **Database → Title & menus → Developer console**: in playtests only (default), always, or never.
 - The **Run console command** event command runs any of them from an event (handy for test events).
+
+### Projects (Update 165)
+
+One engine, several games. Each game is a **project** with its own folder, `public/projects/<id>/`, holding its
+`data/` (database, maps, imported props list, default settings) and `assets/` (imported pictures, sounds and models).
+The engine's shared libraries (LPC weapons, built-in clothing, the LPC tile library, the `audio/` folder) are used by
+every project. The game that was here before projects is the first one, **Titamas** (`public/projects/titamas/`).
+
+- **Toolbar → Project** (every editor: dev server, “Start Map Editor.bat”, the folder opened from the page, the online
+  editor): the list of projects with **Open**, **Rename** and **Delete**, plus **New project…** and
+  **Save as / Duplicate…** (a copy of the open project with all its maps, Database and imported files). The open
+  project's name shows beside the button, and the editor reopens the last project you had open on that device.
+  - **New project** starts nearly empty: a hero and one grass map (`map001`).
+  - **Rename** changes the name shown; the folder keeps its id.
+  - **Delete** moves the folder into `.trash/projects/` (not deleted for good). On the online editor it's deleted on
+    GitHub at the next Push. The open project can't be deleted: open another first.
+- **Playtest** plays the open project. The built game plays the list's default (`"default"` in
+  `public/projects/projects.json`); add `?project=<id>` to the address for another, e.g. `index.html?project=pocketpals`.
+- **Push / Pull to GitHub, Save changes as .zip, Open project .zip** work on the open project (Push also sends the
+  projects list, and deletes the files of a project deleted on that device). Changes kept on a tablet from before
+  projects move into Titamas by themselves the first time the new editor opens.
+- **Saves and settings are kept apart for each project**, so one game's save never loads in another. Titamas keeps the
+  saves, settings and achievements it already had.
+
+### Monster collecting (Update 166)
+
+An add-on for creature-collecting games, off unless a project turns it on: **Database → System → Monster collecting**.
+With it off the game plays as it always has (its monster data is kept, just not used).
+
+When it's on:
+- **New tabs in the Database** (a Monsters group):
+  - **Creatures**: name, one or two types, the six base stats (HP, Attack, Defense, Sp. Atk, Sp. Def, Speed, with bars),
+    catch rate (3 hard to 255 easy), base EXP, the moves it learns at each level, and its front and back pictures.
+    A picture is a PNG of its own, or a box cut from a sheet (Choose picture… with a big sheet, or Cut from a sheet…,
+    then drag over the creature). With no picture it gets a placeholder drawn in its types' colours; with no back
+    picture, its front mirrored. Sheets you don't have the rights to are for trying things out only: keep them out of
+    a public repository.
+  - **Moves**: type, Physical / Special / Status, power, accuracy (0: never misses), PP, priority; status moves raise or
+    lower a stat by stages (Growl lowers the foe's Attack by 1).
+  - **Types**: names and colours, and the **type chart**: tap a square to cycle ×1 (blank), ×2, ×½ and ×0.
+  - **Encounters**: the wild creatures on each map (levels and how often each appears) and the chance a step in tall
+    grass starts a battle (12% by default).
+  - **Monster setup**: the starters and their level, the line after choosing (`{name}` is the player's name), the
+    items that catch creatures, and what the Care Center tops the bag up to.
+- **Wild creatures** come out of tall grass (grass props that rustle) on maps with an encounter table; never in safe
+  zones.
+- **Battles** are 1 vs 1 on the battle screen's Pocket Handheld layout: **Fight** (four moves with PP), **Bag**
+  (throw a catching item at a wild creature, or a Potion to heal one), **Team** (switch; a turn) and **Run** (wild
+  only). Damage, type matchups, critical hits, stat stages and EXP work as in the classic handheld games. Beaten
+  creatures give EXP to every creature that fought; levelling up can teach a move (with four known, pick one to forget
+  or skip it).
+- **Catching**: the orb wobbles up to three times; harder with a low catch rate and full health. A caught creature can
+  be given a nickname, then joins the team (six at most) or goes to storage.
+- **Losing** (every creature fainted): back to the last Care Center used, everyone healed.
+- **The Party menu becomes the Team**: each creature's stats and moves, Lead the team, Send to storage, and Storage
+  (bring one back onto the team).
+- **A new game** asks the player to choose a starter first.
+- **The Monster event command** (only listed while it's on):
+  - **Care Center**: heals every creature, tops up the bag, and makes this the place a lost battle sends you.
+  - **Trainer battle**: the trainer's name and team (up to six, with levels). **Sight**: they spot the player that many
+    tiles straight ahead, walk up to them, and their event starts by itself. **Beaten switch**: turned on when won, so they don't fight
+    again (use it as a page condition for what they say afterwards). No running; losing sends you to the Care Center.
+  - **Give a creature** (level, nickname) and **Choose a starter** (for your own intro scene).
+- The team and storage are kept in the save.
+- The hero's own HUD (health / magic / EXP bars, stamina, weapons and quick slots) is hidden: creatures fight instead.
+- The date / season plate is hidden too (seasons, weather and the calendar still run). In place of the Map, Bag,
+  Party and ⚙ buttons there's one **☰ Menu** button at the top right; it, Esc and a controller's START open the
+  **Start menu**: Team, Bag, Save, Load, Settings, Quit to title.
+- **Battles**: the commands (Fight, Bag, Team, Run) are a 2 × 2 grid (arrows, mouse, touch or a controller). Attacks
+  lunge toward the other side. The Exp bar fills only after the foe has fainted. Each creature **cries** when it
+  appears or comes out of its orb, and the battle waits for the cry to finish: set the sound in Creatures → **Cry**;
+  with none, it gets a made-up cry of its own. The nickname box also takes a controller (A: OK, B: No).
+- **Battle intro** (Update 169): a trainer battle shows the trainer (facing you) and the hero (from behind). After
+  "… wants to battle!" the trainer slides off to the right and their ball flies in from the right; then the hero
+  slides off to the left and your ball flies in from the left. In a wild battle the creature is there at once and only
+  the hero slides off. The **trainer's picture** is set in their Monster → Trainer battle command (none: the event's
+  character); the **hero from behind** in Database → Monster setup → Battle intro (none: the hero's character facing
+  away). Both can be their own PNG or a box cut from a sheet.
+- **Balls**: switching creatures calls the old one back in a red light, and the new one's ball flies in. **Catching**:
+  the ball is thrown, the creature is drawn inside, the ball drops and wobbles (up to three times), then sparkles
+  (caught) or breaks open.
+- **Move animations**: Moves → **Animation**: Lunge, String (String Shot), Orb, Beam, Leaves, Flames, Bubbles,
+  Lightning, Falling rocks, Wind, Glow or None. Automatic: physical moves lunge, special moves throw an orb in their
+  type's colour, status moves glow. The hit lands when the effect arrives.
+- **Update 171**: Leanne has no stat setup at New Game (Database → Heroes → the main hero → "The player sets up the
+  hero's stats after New Game" is off): creatures fight, not the hero. Keyboards that send Enter, Space or Backspace
+  without a key code (Android tablets) work, and a key whose release was missed no longer stays stuck.
+- **Update 170**: Automatic move animations go by type too (grass: leaves, fire: flames, water: bubbles, electric:
+  lightning, rock / ground: rocks, flying: wind, a bug's status move: string). String Shot sprays silk and wraps the
+  target; Leafage fans sharp leaves that slice in. With grid movement a trainer's sight and tall grass count only
+  whole tiles, and the hero stops on the tile. Database → Menus → **HUD → Never show**: gold, mini-map, Run and Jump
+  buttons, the playtest's tool panel (all on for Leanne). Battle text box reaches across to the commands; four
+  commands have no caption row.
+- **Back pictures**: Creatures → Pictures → Back is used for your side. With none, the front is mirrored (the
+  placeholder art draws a back of its own).
+- **Sprite sheets or single files**: both work. A picture can be its own PNG, or **Cut from a sheet…** picks a box on
+  one big sheet (fronts and backs alike). Separate files are easier to swap one at a time; a sheet laid out on a fixed
+  grid is quickest to cut from.
+
+**Leanne** (`public/projects/leanne/`, Update 167) is the Pocket Pals game: monster collecting on, the 7 creatures,
+19 moves and 8 types, starters Sprigling / Emberpup / Puddlefin, Capture Orbs and Potions, and its first map,
+**Willowby Town & Route 1** (summer all year): Home, a Care Center (talk at its door to heal), a Lab ("closed today"),
+a sign, a kid, tall grass with Buzzlet, Hootle, Voltail and Pebblit, a pond, and Bug Fan Lin, a trainer who spots you
+from four tiles. Play it with `index.html?project=leanne`, or open it from Toolbar → Project. It uses **grid movement**
+(Database → View & camera; Update 168 made it work on 2.5D maps too), so the hero and trainers stand on whole tiles.
+
 
 ### Saving, loading and respawn points
 
@@ -2100,7 +2206,7 @@ In the Terrain layer, click **+ Import tile from texture…** (or drop a texture
 - **Normal map** (optional, with *Flip green channel* for DirectX-style maps). Without one, one is generated.
 
 The preview shows a patch of ground covered with the tile, exactly as it will be saved. Files go to
-`public/assets/tiles/<id>.png` (and `<id>_normal.png`) and the list to `public/data/assets.json`. Select an imported
+the project's `assets/tiles/<id>.png` (and `<id>_normal.png`) and the list to its `data/assets.json`. Select an imported
 tile to **Edit…** or **Delete** it (✎ on its swatch also edits). Deleting turns its cells on the open map back into
 grass; other maps show grass where it was used. Imported tiles have hard edges for now; soft blending comes later.
 
@@ -2156,15 +2262,16 @@ Map Editor.html           Standalone editor (double-click; built by build:standa
 Playtest.html             Standalone game page the editor's Playtest button opens
 Character Builder.html    Sprite character builder (double-click)
 editor.html               The map editor page for the dev server
-public/data/              Game data (what the editor creates)
-  database.json           Title, start, characters, player stats, items, inventory, menus
-  maps/map001.json        Terrain, props, lights and events for one map
-  assets.json             Imported props (written by the editor)
-public/assets/props/      Imported prop images
-public/assets/tiles/      Imported tile textures
-public/assets/icons/      Imported item icons
-public/assets/audio/      Imported music and sounds
-public/assets/characters/ Imported character sheets (Database → Characters)
+public/projects/          Your games, one folder each (see Projects below)
+  projects.json           The list of projects, and which one the built site plays
+  titamas/data/           Game data (what the editor creates)
+    database.json         Title, start, characters, player stats, items, inventory, menus
+    maps/map001.json      Terrain, props, lights and events for one map
+    assets.json           Imported props (written by the editor)
+    settings.json         Default settings for new players (optional)
+  titamas/assets/props/   Imported prop images (and tiles/, icons/, audio/, characters/, enemies/, models/…)
+public/assets/            The engine's own shared libraries: LPC weapons, built-in clothing, the LPC tile library
+audio/                    Sound library shared by every project (music, ambience, footsteps, effects)
 src/
   main.ts                 Entry point
   game/                   Game loop, player, input, stats, skills, inventory, saves, settings; combat/ (enemies, fighting);
@@ -2181,7 +2288,7 @@ tools/build-standalone.mjs  Builds Map Editor.html and Playtest.html
 tools/character-builder/    Character Builder source (build.py makes Character Builder.html)
 ```
 
-## Map format (`public/data/maps/*.json`)
+## Map format (`public/projects/<id>/data/maps/*.json`)
 
 - **cliffTile** (optional): default cliff wall look, `"bricks"` or an imported tile's key.
 - **heights** (optional): one string per row, space-separated heights from −10 to 10 (one step = half a tile).
