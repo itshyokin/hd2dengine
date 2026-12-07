@@ -5394,10 +5394,6 @@
       "autoComplete": true
     }
   ],
-  "weather": {
-    "kind": "leaves",
-    "amount": 0.3
-  },
   "heroes": [
     {
       "id": "hero",
@@ -7170,9 +7166,8 @@
     "MonolithWoods": "Zone 01 Monolith Woods"
   },
   "overworldCamera": {
-    "pitch": 0,
-    "distance": 25,
+    "pitch": 10,
+    "distance": 10,
     "lean": 0
-  },
-  "freeCamera25D": true
+  }
 }
