@@ -31,6 +31,8 @@ export interface SpeciesDef {
   learnset: [number, string][];
   front?: MonSprite;
   back?: MonSprite;
+  /** Update 168: its cry (a sound file), heard when it comes out; none: a made-up cry of its own. */
+  cry?: string;
 }
 
 export type MoveCategory = 'physical' | 'special' | 'status';

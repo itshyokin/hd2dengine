@@ -1161,12 +1161,25 @@ When it's on:
   - **Give a creature** (level, nickname) and **Choose a starter** (for your own intro scene).
 - The team and storage are kept in the save.
 - The hero's own HUD (health / magic / EXP bars, stamina, weapons and quick slots) is hidden: creatures fight instead.
+- The date / season plate is hidden too (seasons, weather and the calendar still run). In place of the Map, Bag,
+  Party and ⚙ buttons there's one **☰ Menu** button at the top right; it, Esc and a controller's START open the
+  **Start menu**: Team, Bag, Save, Load, Settings, Quit to title.
+- **Battles**: the commands (Fight, Bag, Team, Run) are a 2 × 2 grid (arrows, mouse, touch or a controller). Attacks
+  lunge toward the other side. The Exp bar fills only after the foe has fainted. Each creature **cries** when it
+  appears or comes out of its orb, and the battle waits for the cry to finish: set the sound in Creatures → **Cry**;
+  with none, it gets a made-up cry of its own. The nickname box also takes a controller (A: OK, B: No).
+- **Back pictures**: Creatures → Pictures → Back is used for your side. With none, the front is mirrored (the
+  placeholder art draws a back of its own).
+- **Sprite sheets or single files**: both work. A picture can be its own PNG, or **Cut from a sheet…** picks a box on
+  one big sheet (fronts and backs alike). Separate files are easier to swap one at a time; a sheet laid out on a fixed
+  grid is quickest to cut from.
 
 **Leanne** (`public/projects/leanne/`, Update 167) is the Pocket Pals game: monster collecting on, the 7 creatures,
 19 moves and 8 types, starters Sprigling / Emberpup / Puddlefin, Capture Orbs and Potions, and its first map,
 **Willowby Town & Route 1** (summer all year): Home, a Care Center (talk at its door to heal), a Lab ("closed today"),
 a sign, a kid, tall grass with Buzzlet, Hootle, Voltail and Pebblit, a pond, and Bug Fan Lin, a trainer who spots you
-from four tiles. Play it with `index.html?project=leanne`, or open it from Toolbar → Project.
+from four tiles. Play it with `index.html?project=leanne`, or open it from Toolbar → Project. It uses **grid movement**
+(Database → View & camera; Update 168 made it work on 2.5D maps too), so the hero and trainers stand on whole tiles.
 
 
 ### Saving, loading and respawn points

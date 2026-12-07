@@ -8,6 +8,7 @@ import { MON_STATS, MON_STAT_NAMES, type MonSprite, type MonsterData, type MoveD
 import type { ItemDef } from '../world/types';
 import { checkbox, field, h, numberInput, openModal, select, textInput, toast } from './dom';
 import type { EditorStore } from './store';
+import { soundField } from './CommandEditor';
 
 export type MonsterTab = 'creatures' | 'moves' | 'monTypes' | 'encounters' | 'monSetup';
 export const MONSTER_TABS: [MonsterTab, string, string][] = [
@@ -202,7 +203,8 @@ function creaturesTab(store: EditorStore, w: MonsterWork, rerender: () => void):
           field('Type 2', select([['', '(none)'], ...typeOpts], sp.types[1] ?? '', (v) => { if (v) sp.types[1] = v; else sp.types.length = 1; rerender(); }))),
         h('div', { class: 'field-row' },
           field('Catch rate', numberInput(sp.catchRate, (v) => (sp.catchRate = Math.max(1, Math.min(255, Math.round(v)))), { step: 1, min: 1, max: 255 }), '3: very hard, 45: a starter, 255: easy.'),
-          field('Base EXP', numberInput(sp.baseExp, (v) => (sp.baseExp = Math.max(1, Math.round(v))), { step: 1, min: 1 }), 'EXP it gives when beaten (times its level, ÷ 7).'))),
+          field('Base EXP', numberInput(sp.baseExp, (v) => (sp.baseExp = Math.max(1, Math.round(v))), { step: 1, min: 1 }), 'EXP it gives when beaten (times its level, ÷ 7).')),
+        soundField('Cry', sp.cry, (v) => { if (v) sp.cry = v; else delete sp.cry; }, 'Heard when it appears or comes out of its orb; the battle waits for it to finish. None: a made-up cry of its own. Import sounds in Database → Audio.')),
       h('section', { class: 'db-section' }, h('h3', {}, 'Base stats'), bars),
       h('section', { class: 'db-section' }, h('h3', {}, 'Pictures'),
         h('div', { class: 'monster-sprites' }, spriteField(store, d, sp, 'front', rerender), spriteField(store, d, sp, 'back', rerender)),

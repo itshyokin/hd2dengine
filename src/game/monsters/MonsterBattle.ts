@@ -6,7 +6,7 @@
 import type { Sfx } from '../../audio/sfx';
 import type { BattleScreen, ChoiceItem, FighterView } from '../../ui/BattleScreen';
 import type { CreatureArt } from './art';
-import { MAX_LEVEL, type OwnedMonster } from './data';
+import { MAX_LEVEL, type OwnedMonster, type SpeciesDef } from './data';
 import { type BattleKind, type MonAction, type MonBattle, type MonEvent, MonsterRules, type Outcome, type Side } from './rules';
 
 export interface MonsterBagItem { id: string; name: string; count: number; kind: 'catch' | 'heal'; amount?: number; icon?: string }
@@ -21,11 +21,16 @@ export interface MonsterHost {
   /** The battle is over and its screen closed. `caught`: the wild creature caught (nickname and storage come next). */
   finished(outcome: Outcome, caught: OwnedMonster | null): void;
   log?(text: string): void;
+  /** Update 168: play a creature's cry; resolves with how long it lasts (seconds). */
+  cry?(sp: SpeciesDef): Promise<number>;
 }
+
+/** The battle's own steps besides the rules' events: a cry (the battle waits for it to finish). */
+type Step = MonEvent | { t: 'cry'; side: Side };
 
 export class MonsterBattle {
   private b: MonBattle | null = null;
-  private queue: MonEvent[] = [];
+  private queue: Step[] = [];
   private wait = 0;
   private then: (() => void) | null = null;
   private keys: Record<Side, string> = { player: '', foe: '' };
@@ -46,13 +51,13 @@ export class MonsterBattle {
     const me = this.rules.active(b, 'player'), foe = this.rules.active(b, 'foe');
     this.keys = { player: `p:${me.uid}`, foe: `f:${foe.uid}` };
     this.screen.open([this.view(foe, 'foe'), this.view(me, 'player')]);
-    this.refresh('player'); this.refresh('foe');
+    this.refresh('player', undefined, true); this.refresh('foe');
     this.spheres();
     this.screen.flash();
-    const lines: MonEvent[] = kind === 'wild'
-      ? [{ t: 'text', text: `A wild ${this.rules.name(foe)} appeared!` }]
-      : [{ t: 'text', text: `${opts.trainer} wants to battle!` }, { t: 'text', text: `${opts.trainer} sent out ${this.rules.name(foe)}!` }];
-    lines.push({ t: 'text', text: `Go! ${this.rules.name(me)}!` });
+    const lines: Step[] = kind === 'wild'
+      ? [{ t: 'cry', side: 'foe' }, { t: 'text', text: `A wild ${this.rules.name(foe)} appeared!` }]
+      : [{ t: 'text', text: `${opts.trainer} wants to battle!` }, { t: 'text', text: `${opts.trainer} sent out ${this.rules.name(foe)}!` }, { t: 'cry', side: 'foe' }];
+    lines.push({ t: 'text', text: `Go! ${this.rules.name(me)}!` }, { t: 'cry', side: 'player' });
     this.play(lines, () => this.command());
   }
 
@@ -87,11 +92,12 @@ export class MonsterBattle {
     return { have: Math.max(0, m.exp - lo), next: Math.max(1, hi - lo) };
   }
 
-  private refresh(side: Side, hp?: number): void {
+  /** HP (and, with `xp`, the Exp bar: only when one comes out, never mid-turn, so Exp fills after the foe faints). */
+  private refresh(side: Side, hp?: number, xp = false): void {
     const m = this.rules.active(this.b!, side);
     const max = this.rules.stats(m).hp;
     this.screen.setVitals(this.keys[side], { hp: hp ?? m.hp, maxHp: max, mp: 0, maxMp: 0 });
-    if (side === 'player') { const x = this.xpOf(m); this.screen.setXp(this.keys.player, x.have / x.next, m.level); }
+    if (side === 'player' && xp) { const x = this.xpOf(m); this.screen.setXp(this.keys.player, x.have / x.next, m.level); }
   }
 
   /** The balls on each side's block: who can still fight. */
@@ -104,11 +110,20 @@ export class MonsterBattle {
 
   /* ------------------------------------------------------------------ events */
 
-  private play(ev: MonEvent[], then: () => void): void { this.queue.push(...ev); this.then = then; }
+  private play(ev: Step[], then: () => void): void { this.queue.push(...ev); this.then = then; }
 
-  private step(e: MonEvent): void {
+  /** The creature out on `side` cries; nothing moves on until the sound has played out. */
+  private cry(side: Side): void {
+    if (!this.host.cry) return;
+    const sp = this.rules.sp(this.rules.active(this.b!, side)), t0 = performance.now(), b = this.b;
+    this.wait = 3;
+    void this.host.cry(sp).then((d) => { if (this.b === b) this.wait = Math.max(0, d + 0.15 - (performance.now() - t0) / 1000); }, () => { if (this.b === b) this.wait = 0; });
+  }
+
+  private step(e: Step): void {
     const b = this.b!;
     switch (e.t) {
+      case 'cry': this.cry(e.side); break;
       case 'text':
         if (e.anim) {
           const k = this.keys[e.anim.side], other = this.keys[e.anim.side === 'player' ? 'foe' : 'player'];
@@ -145,10 +160,11 @@ export class MonsterBattle {
         const m = this.rules.active(b, e.side), key = e.side === 'player' ? `p:${m.uid}` : `f:${m.uid}`;
         this.screen.replaceFighter(this.keys[e.side], this.view(m, e.side));
         this.keys[e.side] = key;
-        this.refresh(e.side);
+        this.refresh(e.side, undefined, true);
         this.spheres();
         this.host.sound('menuOk');
         this.wait = 0.3;
+        this.queue.unshift({ t: 'cry', side: e.side });
         break;
       }
       case 'exp': {

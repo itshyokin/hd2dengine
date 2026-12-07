@@ -4902,7 +4902,26 @@ export class Game {
   private settingsOpen = false;
   private openSettingsMenu(): void {
     this.settingsOpen = true;
+    if (this.monsters.on) { this.openStartMenu(); return; }
     this.openSettings({ onBack: () => { this.settingsOpen = false; } });
+  }
+
+  /**
+   * Update 168: monster collecting's Start menu (Esc, a controller's START or the ☰ button at the top right), in
+   * place of the Map / Bag / Party buttons.
+   */
+  private openStartMenu(): void {
+    const m = this.db.menus, anywhere = this.db.saving?.anywhere !== false, back = () => this.menu.back();
+    const items: MenuItem[] = [
+      { label: 'Team', icon: PAUSE_ICONS.status, pick: () => this.monsters.openTeam(undefined, () => {}) },
+      { label: 'Bag', icon: PAUSE_ICONS.items, pick: () => { this.menu.close(); this.settingsOpen = false; this.openBackpack(); } },
+      { label: 'Save', icon: PAUSE_ICONS.saveLoad, detail: anywhere ? undefined : 'Only at save points', disabled: !anywhere || !!m?.pauseHidden?.saveLoad, pick: () => this.openSaveScreen(false) },
+      { label: 'Load', icon: PAUSE_ICONS.journal, disabled: !this.saves.latest() || !!m?.pauseHidden?.saveLoad, pick: () => this.openLoadScreen() },
+      { label: pauseLabel(m, 'settings'), icon: PAUSE_ICONS.settings, pick: () => this.openSettings({ onBack: () => {} }) },
+      ...(m?.pauseHidden?.quitToTitle ? [] : [{ label: pauseLabel(m, 'quitToTitle'), icon: PAUSE_ICONS.quitToTitle, pick: () => this.confirmQuit() }]),
+      { label: 'Close', pick: () => { back(); this.settingsOpen = false; } },
+    ];
+    this.menu.push('Menu', items, { onBack: () => { this.settingsOpen = false; } });
   }
 
   /** Inner tabs remembered while the game runs (the bag's pocket, the Journal's page). */
@@ -5852,6 +5871,7 @@ export class Game {
       resolve: (p) => this.resolveFile(p),
       screen: this.battleScreen,
       sound: (s) => this.audio.play(s),
+      cry: (src, seed) => this.audio.cry(src || undefined, seed),
       items: this.items,
       inventory: { count: (id) => this.inventory.count(id), add: (id, n) => this.inventory.add(id, n), remove: (id, n) => this.inventory.remove(id, n) },
       itemIcon: (id) => this.itemIcon(id),
@@ -7134,7 +7154,9 @@ export class Game {
       if (!rustles) continue;
       const m = new THREE.Matrix4(), pos = new THREE.Vector3(), q = new THREE.Quaternion(), scale = new THREE.Vector3();
       slot.mesh.getMatrixAt(slot.index, m); m.decompose(pos, q, scale);
-      const k = Math.floor(p.z) * this.map.w + Math.floor(p.x), list = this.rustlers.get(k) ?? [];
+      // Props on the tile grid (tall grass) stand on their tile's front edge: the tile is the one behind it.
+      const tz = d.foot ? Math.ceil(p.z - 1e-6) - 1 : Math.floor(p.z);
+      const k = tz * this.map.w + Math.floor(p.x), list = this.rustlers.get(k) ?? [];
       // Flat-mode props (Update 152) twist where they lie instead of tipping over.
       list.push({ slot, pos, scale, t: 0, flat: !!d.ground }); this.rustlers.set(k, list);
     }
@@ -7549,7 +7571,8 @@ export class Game {
     setView2D(twoD, this.db.playerLayer ?? 10);
     setBody2D(twoD);
     // Update 162: the hero walks freely again (as before Update 152); tile-by-tile steps only when a game asks for them.
-    this.motion.grid = twoD && !!this.db.gridMove2D;
+    // Update 168: on 2.5D maps too (not 3D scenes, not with the turning camera).
+    this.motion.grid = !!this.db.gridMove2D && (twoD || (!this.w3 && !this.freeCamOn));
     // 2D: nothing comes near the camera, so its near plane moves close to the ground for finer depth (layers, sorting).
     const near = twoD ? Math.max(0.5, this.overworldCam.distance * 0.4) : 0.5;
     if (this.camera.near !== near) { this.camera.near = near; this.camera.updateProjectionMatrix(); }

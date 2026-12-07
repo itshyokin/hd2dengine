@@ -1,5 +1,6 @@
 {
   "title": "Pocket Pals",
+  "gridMove2D": true,
   "startMap": "map001",
   "start": {
     "x": 15.5,

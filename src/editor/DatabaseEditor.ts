@@ -530,7 +530,7 @@ export function openDatabase(store: EditorStore, startTab: DbTab = 'player'): vo
         ? '2D: looking straight down, everything flat, drawn in order of layers: props on a lower layer than the characters always cover them, higher ones are always under them, and on the same layer whoever is further down the screen is in front (put trees on the player’s layer, flowers and rugs on 25, overhangs on a low number). Picking a mode also sets the camera below.'
         : '3D: the HD-2D look, sprites standing in a real 3D world; layers only settle which prop is on top where they overlap. Picking a mode also sets the camera below.'),
       view2d ? field('Player layer (0 on top … 25 the ground)', numberInput(playerLayer, (v) => (playerLayer = Math.max(0, Math.min(25, Math.round(v)))), { step: 1, min: 0, max: 25 }), 'The layer the hero, party and other characters are on.') : null,
-      view2d ? checkbox('Grid movement: the hero steps tile by tile, like RPG Maker (off, the default: walks freely)', gridMove, (v) => (gridMove = v)) : null,
+      checkbox('Grid movement: the hero steps tile by tile, like RPG Maker or Pokémon (off, the default: walks freely). 2D and 2.5D maps; not 3D scenes or the turning camera', gridMove, (v) => (gridMove = v)),
       // Update 164: the 3D camera on ordinary tile maps.
       view2d ? null : checkbox('3D camera on 2.5D maps: the player turns the camera round the hero (right mouse button or the right stick) and zooms (wheel); sprites and props turn to face it', freeCam, (v) => (freeCam = v)),
       view2d ? null : h('p', { class: 'note' }, 'Off: the fixed camera below, as set. On: it starts from that camera. Flat props and walls stay as they are, so a scene made to be seen from the south looks its best from there.'),

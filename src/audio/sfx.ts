@@ -176,6 +176,47 @@ export class AudioManager {
   }
 
   /** Load (or make) a sound once. */
+  /**
+   * Update 168: a creature's cry: its sound file, or (none set) a short warble of its own made from `seed` (the
+   * species id), the same every time. Resolves with how long it lasts in seconds (0: no sound could play).
+   */
+  async cry(src: string | undefined, seed: string): Promise<number> {
+    if (!this.ready || !this.ctx) return 0;
+    const buf = src ? await this.buffer(src) : this.madeCry(seed);
+    if (!buf || !this.ctx) return 0;
+    const node = this.ctx.createBufferSource();
+    node.buffer = buf;
+    node.connect(this.buses.sfx);
+    node.start();
+    return buf.duration;
+  }
+  private readonly cries = new Map<string, AudioBuffer>();
+  private madeCry(seed: string): AudioBuffer | null {
+    const ctx = this.ctx;
+    if (!ctx) return null;
+    const had = this.cries.get(seed);
+    if (had) return had;
+    let h = 2166136261;
+    for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    const rnd = () => { h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909); return ((h >>> 0) % 10000) / 10000; };
+    const rate = ctx.sampleRate, len = 0.55 + rnd() * 0.35, n = Math.floor(rate * len);
+    const buf = ctx.createBuffer(1, n, rate), d = buf.getChannelData(0);
+    // Two or three swoops between pitches, a square-ish voice with a wobble and a little grit.
+    const parts = 2 + Math.floor(rnd() * 2), base = 260 + rnd() * 520;
+    const pts = Array.from({ length: parts + 1 }, () => base * (0.6 + rnd() * 1.1));
+    const wob = 18 + rnd() * 30, grit = rnd() * 0.25, duty = 0.3 + rnd() * 0.3;
+    let ph = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / n, seg = Math.min(parts - 1, Math.floor(t * parts)), f0 = pts[seg], f1 = pts[seg + 1], u = t * parts - seg;
+      const f = (f0 + (f1 - f0) * u) * (1 + 0.04 * Math.sin((2 * Math.PI * wob * i) / rate));
+      ph = (ph + f / rate) % 1;
+      const env = Math.min(1, t * 25) * Math.min(1, (1 - t) * 6) * (0.75 + 0.25 * Math.cos(u * Math.PI * 2));
+      d[i] = env * 0.35 * ((ph < duty ? 1 : -1) * (1 - grit) + (Math.random() * 2 - 1) * grit);
+    }
+    this.cries.set(seed, buf);
+    return buf;
+  }
+
   private buffer(src: string): Promise<AudioBuffer | null> {
     let b = this.buffers.get(src);
     if (b) return b;

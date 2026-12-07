@@ -15,6 +15,11 @@ bumping into (or striking) a foe starts a battle. It builds to standalone HTML f
 - `HANDOFF.md`: this file.
 
 ## Pick up here (state as of Oct 25 evening: Updates 115–136 done (Oct 25 list finished; 135: prop collision grid Width × Height; 136: Sign text boxes with a window colour); next: the older Future list, planned with the owner)
+- **Update 168 (Dec 7): Pocket Pals playtest fixes**: grass-edge encounters fixed (rustler tile key in Game), Exp bar
+  after the faint, grid movement on 2.5D maps (on for Leanne), pocket lunges / hit shakes, 2 × 2 commands, ☰ Menu
+  button and Start menu (`openStartMenu`) instead of the touch Map / Bag / Party / ⚙ buttons, date plate hidden,
+  creature cries (`SpeciesDef.cry`, `AudioManager.cry`) that the battle waits for, controller in the nickname box.
+  To do next: ball throw / catch animations, move effects, trainer and hero sprites in the battle intro.
 - **Update 167 (Dec 7): the Leanne project (Pocket Pals)**, step 3 of POCKET_PALS.md: `public/projects/leanne/`
   with all the starting data and map001 "Willowby Town & Route 1" (built from js/world/map.js of the prototype:
   buildings, pond, tall grass, sign, kid, Care Center door event, Lab door, trainer Lin with sight 4 and switch

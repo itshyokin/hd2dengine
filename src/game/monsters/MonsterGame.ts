@@ -21,6 +21,8 @@ export interface MonsterGameHost {
   resolve(path: string): string;
   screen: BattleScreen;
   sound(s: Sfx): void;
+  /** Update 168: a creature's cry (its file, or a made-up one from `seed`); resolves with its length in seconds. */
+  cry(src: string | undefined, seed: string): Promise<number>;
   items: { get(id: string): ItemDef | undefined; values(): Iterable<ItemDef> };
   inventory: { count(id: string): number; add(id: string, n: number): number; remove(id: string, n: number): unknown };
   itemIcon(id: string): string | undefined;
@@ -80,6 +82,7 @@ export class MonsterGame {
   private makeBattle(): MonsterBattle {
     return new MonsterBattle(this.host.screen, this.rules, this.art, {
       sound: (s) => this.host.sound(s),
+      cry: (sp) => this.host.cry(sp.cry, sp.id),
       items: () => this.bagItems(),
       spendItem: (id) => { this.host.inventory.remove(id, 1); },
       outro: (done) => this.host.outro(done),
@@ -202,6 +205,21 @@ export class MonsterGame {
     document.body.append(box);
     this.naming = box;
     setTimeout(() => input.focus(), 50);
+    // Update 168: a controller too: A keeps the name (or the species' own), B says No. A press must start here.
+    const held = new Set<string>();
+    const poll = () => {
+      if (this.naming !== box) return;
+      for (const pad of navigator.getGamepads?.() ?? []) {
+        if (!pad) continue;
+        for (const [i, keep] of [[0, true], [1, false]] as const) {
+          const id = `${pad.index}:${i}`, down = !!pad.buttons[i]?.pressed;
+          if (down && !held.has(id) && held.has(`${id}:up`)) { done(keep); return; }
+          if (down) held.add(id); else { held.delete(id); held.add(`${id}:up`); }
+        }
+      }
+      requestAnimationFrame(poll);
+    };
+    requestAnimationFrame(poll);
   }
 
   /* ------------------------------------------------------------------ trainers see the player */
