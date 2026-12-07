@@ -2554,3 +2554,14 @@ body.monsters-on.in-battle .start-btn, body.monsters-on.ui-dim .start-btn, body.
 .battle .mfx-flame { border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: radial-gradient(circle at 50% 65%, #fff4a0 0 20%, #ffb02a 40%, var(--c) 65%, transparent 75%); }
 .battle .mfx-bubble { border-radius: 50%; border: 2px solid var(--c); box-sizing: border-box; background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.9) 0 14%, rgba(124, 200, 255, 0.25) 30%); }
 .battle .mfx-rock { border-radius: 30% 45% 35% 50%; background: linear-gradient(#a08a6a, #6b5840); border: 2px solid #2b2218; box-sizing: border-box; }
+/* Update 170: HUD pieces a game turns off (Database → Menus → HUD). */
+body.hud-off-gold .hud-gold, body.hud-off-minimap .hud-minimap, body.hud-off-run .touch-btn.run, body.hud-off-jump .touch-btn.jump { display: none !important; }
+/* Update 170 (Pocket): the text box reaches across to the commands on wide screens, and four commands have no caption row. */
+.battle.layout-pocket:not(.cmd-off) .pocket-text { width: auto; right: calc(var(--g) * 2 + var(--half) + env(safe-area-inset-right, 0px)); }
+@container (max-aspect-ratio: 1 / 1) { .battle.layout-pocket:not(.cmd-off) .pocket-text { right: auto; width: var(--half); } }
+.battle.layout-pocket .battle-cmd.bar.four .battle-cmd-cap { display: none; }
+.battle.layout-pocket .battle-cmd.bar.four { grid-template-rows: 1fr; }
+/* Update 170: sharper leaves (a pointed leaf with a vein) and the white cut where each lands. */
+.battle .mfx-leaf { border-radius: 0 100% 0 100%; background: linear-gradient(135deg, #c8ff9a 0%, #5fd35a 45%, #2f8f2c 100%); border: 1.5px solid #173d14; box-shadow: inset -2px -2px 0 rgba(0, 0, 0, 0.15); }
+.battle .mfx-leaf::after { content: ''; position: absolute; left: 12%; right: 12%; top: 50%; height: 1.5px; background: #1f5c1b; transform: rotate(-28deg); }
+.battle .mfx-slash { background: linear-gradient(90deg, transparent, #fff 30%, #fff 70%, transparent); border-radius: 50%; box-shadow: 0 0 8px #fff; }

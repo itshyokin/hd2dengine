@@ -1,6 +1,15 @@
 {
   "title": "Pocket Pals",
   "gridMove2D": true,
+  "menus": {
+    "hudOff": {
+      "gold": true,
+      "minimap": true,
+      "run": true,
+      "jump": true,
+      "playtestPanel": true
+    }
+  },
   "startMap": "map001",
   "start": {
     "x": 15.5,

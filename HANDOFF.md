@@ -15,6 +15,9 @@ bumping into (or striking) a foe starts a battle. It builds to standalone HTML f
 - `HANDOFF.md`: this file.
 
 ## Pick up here (state as of Oct 25 evening: Updates 115–136 done (Oct 25 list finished; 135: prop collision grid Width × Height; 136: Sign text boxes with a window colour); next: the older Future list, planned with the owner)
+- **Update 170 (Dec 7): playtest fixes 2**: grid-tile trainer sight (PlayerMotion `landed` / `halt`), Database →
+  Menus → HUD → Never show (`menus.hudOff`), wider battle text box, move animations by type (`autoFx`) with new String
+  Shot and Leafage, characters' depth pull against walls (`userData.hdPull` in lean.ts).
 - **Update 169 (Dec 7): monster battle animations** (`src/game/monsters/fx.ts`): trainer / hero intro with balls
   thrown in, recall, the catch sequence, and move effects (Moves → Animation, `MoveDef.fx`). Trainer picture in the
   Monster → Trainer battle command (`picture`), hero from behind in Monster setup (`playerBack`); without them the

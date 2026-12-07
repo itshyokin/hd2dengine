@@ -6,7 +6,7 @@
 import type { Sfx } from '../../audio/sfx';
 import type { BattleScreen, ChoiceItem, FighterView } from '../../ui/BattleScreen';
 import type { CreatureArt } from './art';
-import { MonsterFx, type MoveFx } from './fx';
+import { autoFx, MonsterFx, type MoveFx } from './fx';
 import { MAX_LEVEL, type OwnedMonster, type SpeciesDef } from './data';
 import { type BattleKind, type MonAction, type MonBattle, type MonEvent, MonsterRules, type Outcome, type Side } from './rules';
 
@@ -157,7 +157,7 @@ export class MonsterBattle {
           const k = this.keys[e.anim.side], other = this.keys[e.anim.side === 'player' ? 'foe' : 'player'];
           this.screen.narrate(e.text, false);
           this.wait = e.text.length / 40 + 0.5;
-          const fx = this.moveFx(e.anim.move, e.anim.category);
+          const fx = this.moveFx(e.anim.move, e.anim.type, e.anim.category);
           if (fx === 'contact') this.screen.after(this.wait - 0.25, () => this.screen.animate(k, 'lunge', undefined, other));
           else if (fx === 'glow' || fx === 'none') { if (fx === 'glow') this.screen.after(this.wait - 0.25, () => this.screen.animate(k, 'cast')); }
           else {
@@ -241,11 +241,10 @@ export class MonsterBattle {
     this.queue.unshift(...steps);
   }
 
-  /** How a move looks: its own choice, or by its kind (physical: lunge, special: an orb, status: a glow). */
-  private moveFx(id: string | undefined, category: string): MoveFx {
+  /** How a move looks: its own choice, or by its type and kind (fx.ts autoFx). */
+  private moveFx(id: string | undefined, type: string, category: string): MoveFx {
     const fx = (id ? this.rules.move(id)?.fx : undefined) ?? 'auto';
-    if (fx !== 'auto') return fx;
-    return category === 'physical' ? 'contact' : category === 'special' ? 'orb' : 'glow';
+    return fx !== 'auto' ? fx : autoFx(type, category);
   }
 
   /** A move to learn with four already known: pick one to forget, or don't learn it. */

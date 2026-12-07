@@ -1600,6 +1600,11 @@ export type TitleOption = 'continue' | 'newGame' | 'load' | 'options' | 'credits
 export type PauseOption = 'items' | 'equipment' | 'skills' | 'abilities' | 'journal' | 'log' | 'status' | 'quests' | 'settings' | 'saveLoad' | 'quitToTitle' | 'map' | 'achievements' | 'system';
 
 export interface MenuConfig {
+  /**
+   * Update 170: on-screen pieces this game never shows (Database → Menus → HUD), whatever players' settings say: the
+   * gold, the mini-map, the touch Run and Jump buttons, and the playtest's tool panel.
+   */
+  hudOff?: { gold?: boolean; minimap?: boolean; run?: boolean; jump?: boolean; playtestPanel?: boolean };
   /** The window theme for menus, text boxes and the HUD (players can pick another in Settings): ember (default), parchment, wood, dwarven, elvish, titan. */
   uiTheme?: string;
   /** The game's touches on its window theme (players can change them in Settings). */

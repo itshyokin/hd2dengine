@@ -9,10 +9,25 @@ import type { BattleScreen } from '../../ui/BattleScreen';
 /** How a move looks. auto: physical moves lunge, special ones throw an orb in their type's colour, status ones glow. */
 export type MoveFx = 'auto' | 'contact' | 'string' | 'orb' | 'beam' | 'leaves' | 'flames' | 'bubbles' | 'sparks' | 'rocks' | 'wind' | 'glow' | 'none';
 export const MOVE_FX: [MoveFx, string][] = [
-  ['auto', 'Automatic (physical: lunge, special: orb, status: glow)'], ['contact', 'Lunge (contact)'], ['string', 'String (String Shot)'],
+  ['auto', 'Automatic (by type: grass leaves, fire flames, water bubbles…; else lunge, orb or glow)'], ['contact', 'Lunge (contact)'], ['string', 'String (String Shot)'],
   ['orb', 'Orb'], ['beam', 'Beam'], ['leaves', 'Leaves'], ['flames', 'Flames'], ['bubbles', 'Bubbles'], ['sparks', 'Lightning'],
   ['rocks', 'Falling rocks'], ['wind', 'Wind'], ['glow', 'Glow (on itself)'], ['none', 'None'],
 ];
+
+/**
+ * Update 170: "Automatic" by type as well as kind: grass throws leaves, fire flames, water bubbles, electric lightning,
+ * rock and ground rocks, flying wind, a bug's status move string; other physical moves lunge, special ones an orb,
+ * status ones glow.
+ */
+export function autoFx(type: string, category: string): MoveFx {
+  const t = type.toLowerCase();
+  if (category === 'status') return t === 'bug' ? 'string' : 'glow';
+  if (t === 'grass') return 'leaves';
+  if (t === 'rock' || t === 'ground') return 'rocks';
+  if (category === 'physical') return 'contact';
+  const byType: Record<string, MoveFx> = { fire: 'flames', water: 'bubbles', electric: 'sparks', flying: 'wind', ice: 'beam', psychic: 'beam' };
+  return byType[t] ?? 'orb';
+}
 
 interface Box { x: number; y: number; w: number; h: number }
 const cx = (b: Box) => b.x + b.w / 2, cy = (b: Box) => b.y + b.h / 2;
@@ -226,10 +241,10 @@ export class MonsterFx {
     const A = this.rel(a), B = this.rel(b), u = this.unit;
     const ax = cx(A), ay = cy(A), bx = cx(B), by = cy(B);
     switch (fx) {
-      case 'string': return this.strings(ax, ay, bx, by, u);
+      case 'string': return this.strings(ax, ay, bx, by, B, u);
       case 'beam': return this.beam(ax, ay, bx, by, color, u);
       case 'orb': return this.flyMany(1, ax, ay, bx, by, u * 6, 'mfx-orb', color, 450, 0, u * 4);
-      case 'leaves': return this.flyMany(5, ax, ay, bx, by, u * 3.2, 'mfx-leaf', '#5fd35a', 500, 70, u * 8, 540);
+      case 'leaves': return this.leaves(ax, ay, bx, by, B, u);
       case 'flames': return this.flyMany(5, ax, ay, bx, by, u * 3.6, 'mfx-flame', '#ff8a2a', 450, 60, u * 3);
       case 'bubbles': return this.flyMany(6, ax, ay, bx, by, u * 2.8, 'mfx-bubble', '#7cc8ff', 600, 70, u * 6);
       case 'sparks': return this.bolt(bx, B.y, by, u);
@@ -271,26 +286,67 @@ export class MonsterFx {
     return p;
   }
 
-  /** Sticky threads shot across, wrapping the target. */
-  private strings(ax: number, ay: number, bx: number, by: number, u: number): number {
+  /**
+   * String Shot: silk sprays from the attacker's mouth in quick white bursts along a wavy stream, then winds round
+   * the target in loops that tighten and hold before fading.
+   */
+  private strings(ax: number, ay: number, bx: number, by: number, B: Box, u: number): number {
     const s = this.svg();
+    s.style.filter = `drop-shadow(0 0 ${u * 0.4}px rgba(255,255,255,0.9))`;
+    const mx = ax + (bx - ax) * 0.15, my = ay + (by - ay) * 0.15 - u * 2;
+    // Three strands, each a wavy line drawn on in a burst, one after another.
     for (let k = 0; k < 3; k++) {
-      const off = (k - 1) * u * 2.2, pts: string[] = [];
-      for (let i = 0; i <= 12; i++) {
-        const t = i / 12, x = ax + (bx - ax) * t, y = ay + (by - ay) * t + off * Math.sin(t * Math.PI) + Math.sin(t * 20 + k) * u * 0.6;
+      const amp = u * (1.2 + k * 0.5), ph = k * 1.7, pts: string[] = [];
+      for (let i = 0; i <= 24; i++) {
+        const t = i / 24, x = mx + (bx - mx) * t, y = my + (by - my) * t - Math.sin(t * Math.PI) * u * 3 + Math.sin(t * Math.PI * 5 + ph) * amp * (1 - t * 0.6);
         pts.push(`${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`);
       }
-      const p = this.path(s, pts.join(' '), '#f4f4ff', Math.max(1.5, u * 0.35));
+      const p = this.path(s, pts.join(' '), '#ffffff', Math.max(2, u * 0.45));
       const len = p.getTotalLength();
       p.style.strokeDasharray = `${len}`;
-      p.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 420, delay: k * 60, easing: 'ease-out', fill: 'both' });
+      p.animate([{ strokeDashoffset: len, opacity: 1 }, { strokeDashoffset: 0, opacity: 1, offset: 0.45 }, { strokeDashoffset: 0, opacity: 1, offset: 0.7 }, { strokeDashoffset: -len, opacity: 0.6 }],
+        { duration: 900, delay: k * 140, easing: 'ease-out', fill: 'both' });
     }
-    // Wound round the target.
-    const wrap = this.path(s, `M${bx - u * 5} ${by - u * 3} L${bx + u * 5} ${by + u * 1} M${bx + u * 5} ${by - u * 3} L${bx - u * 5} ${by + u * 1} M${bx - u * 5} ${by - u * 0.5} L${bx + u * 5} ${by - u * 0.5}`, '#f4f4ff', Math.max(1.5, u * 0.35));
-    wrap.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: 700, fill: 'both' });
-    s.animate([{ opacity: 1 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], { duration: 1400, fill: 'forwards' });
-    this.drop(s, 1.45);
-    return 0.55;
+    // Wound round: loops round the target, each drawn on, tightening.
+    const rx = Math.max(u * 4, B.w * 0.42), ry = Math.max(u * 2, B.h * 0.2);
+    for (let k = 0; k < 5; k++) {
+      const y = B.y + B.h * (0.3 + k * 0.13), tilt = (k % 2 ? 1 : -1) * u * 1.2;
+      const p = this.path(s, `M${bx - rx} ${y - tilt} C ${bx - rx * 0.4} ${y + ry} ${bx + rx * 0.4} ${y + ry} ${bx + rx} ${y + tilt} C ${bx + rx * 0.4} ${y - ry} ${bx - rx * 0.4} ${y - ry} ${bx - rx} ${y - tilt}`, '#f6f6ff', Math.max(1.5, u * 0.38));
+      const len = p.getTotalLength();
+      p.style.strokeDasharray = `${len}`;
+      p.style.transformOrigin = `${bx}px ${y}px`;
+      p.animate([{ strokeDashoffset: len, transform: 'scale(1.35)' }, { strokeDashoffset: 0, transform: 'scale(1)' }], { duration: 320, delay: 560 + k * 70, easing: 'ease-out', fill: 'both' });
+    }
+    s.animate([{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: 1900, fill: 'forwards' });
+    this.drop(s, 1.95);
+    return 0.75;
+  }
+
+  /**
+   * Leafage / Razor Leaf: sharp leaves spin out in a fan, curve in from different sides and slice into the target
+   * (a cut flash at each).
+   */
+  private leaves(ax: number, ay: number, bx: number, by: number, B: Box, u: number): number {
+    const n = 7, size = u * 5.6, ms = 520, gap = 55;
+    for (let i = 0; i < n; i++) {
+      const el = this.add('div', 'mfx-leaf');
+      el.style.width = `${size}px`; el.style.height = `${size * 0.55}px`;
+      el.style.opacity = '0';
+      const spread = (i - (n - 1) / 2) / ((n - 1) / 2), tx = bx + spread * B.w * 0.25, ty = by + ((i * 53) % 7 - 3) * u * 0.5;
+      const lift = spread * u * 9 + u * 6;
+      setTimeout(() => { el.style.opacity = ''; this.arc(el, ax, ay - u, tx, ty, lift, ms, 1080 * (i % 2 ? 1 : -1)); }, i * gap);
+      setTimeout(() => this.slash(tx, ty, u), i * gap + ms);
+      this.drop(el, (i * gap + ms) / 1000 + 0.03);
+    }
+    return (gap * (n - 1) + ms) / 1000;
+  }
+  /** A quick white cut across a point. */
+  private slash(x: number, y: number, u: number): void {
+    const el = this.add('div', 'mfx-slash');
+    this.place(el, x, y, u * 6, u * 0.6);
+    el.style.rotate = `${(Math.random() * 90 - 45).toFixed(0)}deg`;
+    el.animate([{ transform: 'scaleX(0.1)', opacity: 1 }, { transform: 'scaleX(1)', opacity: 1, offset: 0.4 }, { transform: 'scaleX(1.1)', opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'forwards' });
+    this.drop(el, 0.3);
   }
 
   private beam(ax: number, ay: number, bx: number, by: number, color: string, u: number): number {

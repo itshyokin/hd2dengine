@@ -1180,6 +1180,12 @@ When it's on:
 - **Move animations**: Moves → **Animation**: Lunge, String (String Shot), Orb, Beam, Leaves, Flames, Bubbles,
   Lightning, Falling rocks, Wind, Glow or None. Automatic: physical moves lunge, special moves throw an orb in their
   type's colour, status moves glow. The hit lands when the effect arrives.
+- **Update 170**: Automatic move animations go by type too (grass: leaves, fire: flames, water: bubbles, electric:
+  lightning, rock / ground: rocks, flying: wind, a bug's status move: string). String Shot sprays silk and wraps the
+  target; Leafage fans sharp leaves that slice in. With grid movement a trainer's sight and tall grass count only
+  whole tiles, and the hero stops on the tile. Database → Menus → **HUD → Never show**: gold, mini-map, Run and Jump
+  buttons, the playtest's tool panel (all on for Leanne). Battle text box reaches across to the commands; four
+  commands have no caption row.
 - **Back pictures**: Creatures → Pictures → Back is used for your side. With none, the front is mirrored (the
   placeholder art draws a back of its own).
 - **Sprite sheets or single files**: both work. A picture can be its own PNG, or **Cut from a sheet…** picks a box on

@@ -608,7 +608,20 @@ export function openDatabase(store: EditorStore, startTab: DbTab = 'player'): vo
         field('Party orbs (battle)', select([['sphere', 'Shaded sphere'], ['flat', 'Flat circle'], ['square', 'Pixel square'], ['diamond', 'Diamond']], menus.orbStyle ?? 'sphere', (v) => { if (v === 'sphere') delete menus.orbStyle; else menus.orbStyle = v as NonNullable<typeof menus.orbStyle>; }))),
       h('p', { class: 'note' }, 'The same colours everywhere: the HUD, the menus and battles. Health still turns yellow at half and red when low where its bar shows that.'));
   };
+  const hudOff = () => {
+    const box = (label: string, k: keyof NonNullable<typeof menus.hudOff>) => checkbox(label, !!menus.hudOff?.[k], (v) => {
+      const o = (menus.hudOff ??= {});
+      if (v) o[k] = true; else delete o[k];
+      if (!Object.keys(o).length) delete menus.hudOff;
+    });
+    return h('section', { class: 'db-section' }, h('h3', {}, 'HUD'),
+      h('div', { class: 'section-label' }, 'Never show'),
+      box('Gold (bottom left)', 'gold'), box('Mini-map', 'minimap'), box('Run button (touch screens)', 'run'), box('Jump button (touch screens)', 'jump'),
+      box('The playtest’s tool panel (time of day, toggles; the dev console still opens it)', 'playtestPanel'),
+      h('p', { class: 'note' }, 'For games that don’t use them. Players can’t turn these back on in Settings.'));
+  };
   const menusTab = () => [
+    hudOff(),
     barColours(),
     partyLayoutSection(menus),
     battleLayoutSection(menus),

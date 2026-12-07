@@ -298,7 +298,9 @@ export class CharacterSprite {
         const g = new THREE.PlaneGeometry(1, 1);
         const n = g.attributes.normal as THREE.BufferAttribute, base = this.mesh.geometry.attributes.normal as THREE.BufferAttribute;
         for (let k = 0; k < n.count; k++) n.setXYZ(k, base.getX(0), base.getY(0), base.getZ(0));
-        const mat = patchLean(patchAreaTint(new THREE.MeshStandardMaterial({ map: w.map, alphaTest: 0.5, roughness: 0.85, metalness: 0, side: THREE.DoubleSide }), false));
+        const charMat = patchAreaTint(new THREE.MeshStandardMaterial({ map: w.map, alphaTest: 0.5, roughness: 0.85, metalness: 0, side: THREE.DoubleSide }), false);
+        charMat.userData.hdPull = 0.35;
+        const mat = patchLean(charMat);
         const m = new THREE.Mesh(g, mat);
         m.castShadow = true;
         m.receiveShadow = true;

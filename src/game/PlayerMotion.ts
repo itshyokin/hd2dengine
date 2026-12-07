@@ -111,6 +111,16 @@ export class PlayerMotion {
   /** Update 152: grid movement (2D mode): the hero steps from tile centre to tile centre, like RPG Maker. */
   grid = false;
   private gridStep: { tx: number; tz: number } | null = null;
+  /**
+   * Update 170: grid movement: the tile centre reached last, so checks made on arriving (a trainer's sight, tall grass)
+   * see whole tiles even while the hero walks straight on; `halt` puts the hero back on it.
+   */
+  landed: { x: number; z: number } | null = null;
+  halt(): void {
+    if (!this.grid) return;
+    if (this.landed) { this.x = this.landed.x; this.z = this.landed.z; }
+    this.gridStep = null;
+  }
 
   constructor(private readonly w: MotionWorld) {}
 
@@ -153,6 +163,7 @@ export class PlayerMotion {
     this.x = x; this.z = z;
     this.safe = null;
     this.gridStep = null;
+    this.landed = null;
     this.state = { kind: 'ground' };
     // Put down on a bridge: on top of it.
     this.y = this.map.standY(x, z);
@@ -294,6 +305,7 @@ export class PlayerMotion {
       const g = this.gridStep, d = Math.hypot(g.tx - this.x, g.tz - this.z);
       if (d <= left) {
         this.x = g.tx; this.z = g.tz; left -= d; this.gridStep = null;
+        this.landed = { x: g.tx, z: g.tz };
         res.moving = true;
         // Held on: the next tile straight away, so walking never stutters.
         if (!startStep()) break;

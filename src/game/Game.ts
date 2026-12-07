@@ -603,6 +603,10 @@ export class Game {
     this.settings = this.settingsStore.load();
     this.setup();
     await this.monsters.load();
+    // Update 170: pieces of the HUD the game turns off (Database → Menus → HUD).
+    const off = this.db.menus?.hudOff ?? {};
+    for (const k of ['gold', 'minimap', 'run', 'jump'] as const) document.body.classList.toggle(`hud-off-${k}`, !!off[k]);
+    if (off.playtestPanel) this.debug.setVisible(false);
     // A playtest that skips the title starts as a new game would: with the starting party.
     const preview = pt?.battle?.enemies.length ? pt.battle : null;
     if (pt && (this.db.menus?.skipTitleInPlaytest || preview)) this.startParty();
@@ -5852,10 +5856,14 @@ export class Game {
   /** Monster collecting: a trainer who sees the player walks up; a step into tall grass may meet a wild creature. */
   private monsterEncounters(): void {
     if (this.onTitle || this.transfer || this.dying || this.battle.active || this.battlePending || this.interpreter.running || this.battleGrace > 0 || !this.map) return;
-    const p = this.player.position;
+    // Update 170: with grid movement, only whole tiles count (the one reached last), and the hero stops on it.
+    const grid = this.motion.grid, at = grid ? this.motion.landed : null;
+    if (grid && !at) return;
+    const p = at ?? this.player.position;
     const seen = this.monsters.spot(this.events, p.x, p.z);
     if (seen) {
       // Spotted: a sting, the hero stops, the trainer walks up, then their event (the challenge) runs.
+      if (grid) { this.motion.halt(); this.syncPlayer(); }
       this.spotting = seen.ev;
       this.moveTarget = null;
       this.audio.play('target');
@@ -5865,7 +5873,7 @@ export class Game {
     }
     if (this.motion.swimming || this.motion.airborne || safeAt(this.mapData, p.x, p.z)) return;
     const k = Math.floor(p.z) * this.map.w + Math.floor(p.x);
-    this.monsters.step(k, this.rustlers.has(k), this.mapName);
+    if (this.monsters.step(k, this.rustlers.has(k), this.mapName) && grid) { this.motion.halt(); this.syncPlayer(); }
   }
 
   private monsterHost(): MonsterGameHost {
