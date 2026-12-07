@@ -50,6 +50,8 @@ export interface MoveDef {
   priority?: number;
   /** Status moves: raise or lower a stat by stages. */
   effect?: { target: 'self' | 'foe'; stat: Exclude<MonStat, 'hp'>; stages: number };
+  /** Update 169: how it looks in battle (unset: automatic). */
+  fx?: import('./fx').MoveFx;
 }
 
 /** A wild creature on a map's table: species, levels and how often (weight). */
@@ -74,6 +76,8 @@ export interface MonsterData {
   /** Items (Database → Items) that catch creatures, and what the Care Center tops the bag up to. */
   captureItems?: string[];
   careTopUp?: { item: string; count: number }[];
+  /** Update 169: the hero seen from behind at the start of a battle (unset: the hero's character, facing away). */
+  playerBack?: MonSprite;
 }
 
 export const MAX_TEAM = 6;

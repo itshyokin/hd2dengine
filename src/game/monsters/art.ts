@@ -90,6 +90,15 @@ export class CreatureArt {
     })));
   }
 
+  /** Update 169: any picture (a trainer, the hero from behind): a PNG or a box on a sheet, loaded once. */
+  async sprite(sprite: MonSprite | undefined): Promise<HTMLCanvasElement | null> {
+    if (!sprite?.image) return null;
+    const key = `sprite:${JSON.stringify(sprite)}`;
+    const had = this.cache.get(key);
+    if (had) return had;
+    try { const c = await cut(sprite, this.resolve); this.cache.set(key, c); return c; } catch { console.warn(`The picture “${sprite.image}” couldn’t be loaded`); return null; }
+  }
+
   /** Front (foes, menus) or back (yours in battle); a sheet picture, else its front mirrored, else the placeholder. */
   picture(sp: SpeciesDef, side: 'front' | 'back' = 'front'): HTMLCanvasElement {
     const own = this.cache.get(`${sp.id}:${side}`);

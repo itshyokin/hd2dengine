@@ -23,6 +23,9 @@ export interface MonsterGameHost {
   sound(s: Sfx): void;
   /** Update 168: a creature's cry (its file, or a made-up one from `seed`); resolves with its length in seconds. */
   cry(src: string | undefined, seed: string): Promise<number>;
+  /** Update 169: the hero's character seen from behind, and the running event's character facing us (battle intros). */
+  heroFigure(): HTMLCanvasElement | null;
+  eventFigure(): HTMLCanvasElement | null;
   items: { get(id: string): ItemDef | undefined; values(): Iterable<ItemDef> };
   inventory: { count(id: string): number; add(id: string, n: number): number; remove(id: string, n: number): unknown };
   itemIcon(id: string): string | undefined;
@@ -76,8 +79,11 @@ export class MonsterGame {
     this.art = new CreatureArt(this.data.types, this.host.resolve);
     this.battle = this.makeBattle();
     document.body.classList.toggle('monsters-on', this.on);
-    if (this.on) await this.art.preload(this.data.species);
+    if (this.on) { await this.art.preload(this.data.species); this.heroBack = await this.art.sprite(this.data.playerBack); }
   }
+  /** The hero from behind (Database → Monster setup → Hero from behind), loaded with the creatures. */
+  private heroBack: HTMLCanvasElement | null = null;
+  private hero(): HTMLCanvasElement | null { return this.heroBack ?? this.host.heroFigure(); }
 
   private makeBattle(): MonsterBattle {
     return new MonsterBattle(this.host.screen, this.rules, this.art, {
@@ -138,7 +144,7 @@ export class MonsterGame {
     if (!foe) return false;
     foe.uid = `w${uid()}`;
     this.mark('seen', foe.species);
-    this.host.intro(() => this.battle.start('wild', this.col.team, [foe]));
+    this.host.intro(() => this.battle.start('wild', this.col.team, [foe], { people: { hero: this.hero() } }));
     return true;
   }
 
@@ -149,7 +155,12 @@ export class MonsterGame {
     for (const f of foes) this.mark('seen', f.species);
     this.pendingTrainer = c;
     const name = c.trainer || 'Trainer';
-    this.host.intro(() => this.battle.start('trainer', this.col.team, foes, { trainer: name }));
+    // Their picture (the command's, else their event's character) is ready before the screen fades.
+    const fallback = this.host.eventFigure();
+    void this.art.sprite(c.picture).then((pic) => {
+      const people = { hero: this.hero(), trainer: pic ?? fallback };
+      this.host.intro(() => this.battle.start('trainer', this.col.team, foes, { trainer: name, people }));
+    });
   }
 
   private finished(outcome: Outcome, caught: OwnedMonster | null): void {

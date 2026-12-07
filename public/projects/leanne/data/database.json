@@ -583,7 +583,8 @@
         "category": "special",
         "power": 40,
         "accuracy": 100,
-        "pp": 25
+        "pp": 25,
+        "fx": "flames"
       },
       {
         "id": "flameDash",
@@ -592,7 +593,8 @@
         "category": "physical",
         "power": 65,
         "accuracy": 95,
-        "pp": 15
+        "pp": 15,
+        "fx": "flames"
       },
       {
         "id": "bubble",
@@ -601,7 +603,8 @@
         "category": "special",
         "power": 40,
         "accuracy": 100,
-        "pp": 30
+        "pp": 30,
+        "fx": "bubbles"
       },
       {
         "id": "aquaTail",
@@ -610,7 +613,8 @@
         "category": "physical",
         "power": 65,
         "accuracy": 95,
-        "pp": 15
+        "pp": 15,
+        "fx": "bubbles"
       },
       {
         "id": "leafage",
@@ -619,7 +623,8 @@
         "category": "physical",
         "power": 40,
         "accuracy": 100,
-        "pp": 25
+        "pp": 25,
+        "fx": "leaves"
       },
       {
         "id": "seedBurst",
@@ -628,7 +633,8 @@
         "category": "special",
         "power": 65,
         "accuracy": 95,
-        "pp": 15
+        "pp": 15,
+        "fx": "leaves"
       },
       {
         "id": "spark",
@@ -637,7 +643,8 @@
         "category": "physical",
         "power": 45,
         "accuracy": 100,
-        "pp": 25
+        "pp": 25,
+        "fx": "sparks"
       },
       {
         "id": "zap",
@@ -646,7 +653,8 @@
         "category": "special",
         "power": 40,
         "accuracy": 100,
-        "pp": 30
+        "pp": 30,
+        "fx": "sparks"
       },
       {
         "id": "bugBite",
@@ -669,7 +677,8 @@
           "target": "foe",
           "stat": "spe",
           "stages": -1
-        }
+        },
+        "fx": "string"
       },
       {
         "id": "pebbleToss",
@@ -678,7 +687,8 @@
         "category": "physical",
         "power": 50,
         "accuracy": 90,
-        "pp": 15
+        "pp": 15,
+        "fx": "rocks"
       },
       {
         "id": "gust",
@@ -687,7 +697,8 @@
         "category": "special",
         "power": 40,
         "accuracy": 100,
-        "pp": 35
+        "pp": 35,
+        "fx": "wind"
       },
       {
         "id": "peck",

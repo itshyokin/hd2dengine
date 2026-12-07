@@ -1168,6 +1168,18 @@ When it's on:
   lunge toward the other side. The Exp bar fills only after the foe has fainted. Each creature **cries** when it
   appears or comes out of its orb, and the battle waits for the cry to finish: set the sound in Creatures → **Cry**;
   with none, it gets a made-up cry of its own. The nickname box also takes a controller (A: OK, B: No).
+- **Battle intro** (Update 169): a trainer battle shows the trainer (facing you) and the hero (from behind). After
+  "… wants to battle!" the trainer slides off to the right and their ball flies in from the right; then the hero
+  slides off to the left and your ball flies in from the left. In a wild battle the creature is there at once and only
+  the hero slides off. The **trainer's picture** is set in their Monster → Trainer battle command (none: the event's
+  character); the **hero from behind** in Database → Monster setup → Battle intro (none: the hero's character facing
+  away). Both can be their own PNG or a box cut from a sheet.
+- **Balls**: switching creatures calls the old one back in a red light, and the new one's ball flies in. **Catching**:
+  the ball is thrown, the creature is drawn inside, the ball drops and wobbles (up to three times), then sparkles
+  (caught) or breaks open.
+- **Move animations**: Moves → **Animation**: Lunge, String (String Shot), Orb, Beam, Leaves, Flames, Bubbles,
+  Lightning, Falling rocks, Wind, Glow or None. Automatic: physical moves lunge, special moves throw an orb in their
+  type's colour, status moves glow. The hit lands when the effect arrives.
 - **Back pictures**: Creatures → Pictures → Back is used for your side. With none, the front is mirrored (the
   placeholder art draws a back of its own).
 - **Sprite sheets or single files**: both work. A picture can be its own PNG, or **Cut from a sheet…** picks a box on

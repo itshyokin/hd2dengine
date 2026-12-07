@@ -414,6 +414,13 @@ decide things; the tablet editor keeps working.
         `moveLegacyChanges` moves old data/ and assets/ tablet changes into Titamas, `syncScope` limits Push / Pull
         and the zips to the open project; build writes each project's data/maps.json and data/files.json.
         Next (step 2): monster collecting as an add-on behind a Database → System switch.
+  - [x] Update 169 (Dec 7): **Monster battle animations.** src/game/monsters/fx.ts (MonsterFx, Web Animations over
+        BattleScreen's element; BattleScreen `parts(key)` / `element`): battle intro (trainer and hero figures slide off,
+        balls fly in from their sides), recall on switching, catch (throw, drawn in, drop, wobbles, sparkle or break
+        out), move effects (MoveDef `fx`: string, orb, beam, leaves, flames, bubbles, sparks, rocks, wind; auto by
+        category). MonsterBattle steps `say` and `fx`. Pictures: MonsterData `playerBack` (Monster setup → Battle
+        intro), Monster command `picture` (trainer); fallbacks the hero's / event's character (sprites.standingFrame).
+        Leanne's moves have animations. Next: owner playtest.
   - [x] Update 168 (Dec 7): **Pocket Pals playtest fixes.** Tall grass encounters only inside the grass (Game's
         rustlers keyed foot props one tile too far south: they stand on their tile's front edge). Exp bar fills after
         the foe faints (MonsterBattle refresh only sets Exp on send / exp events). Grid movement on 2.5D maps too

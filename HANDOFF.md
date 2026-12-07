@@ -15,6 +15,10 @@ bumping into (or striking) a foe starts a battle. It builds to standalone HTML f
 - `HANDOFF.md`: this file.
 
 ## Pick up here (state as of Oct 25 evening: Updates 115–136 done (Oct 25 list finished; 135: prop collision grid Width × Height; 136: Sign text boxes with a window colour); next: the older Future list, planned with the owner)
+- **Update 169 (Dec 7): monster battle animations** (`src/game/monsters/fx.ts`): trainer / hero intro with balls
+  thrown in, recall, the catch sequence, and move effects (Moves → Animation, `MoveDef.fx`). Trainer picture in the
+  Monster → Trainer battle command (`picture`), hero from behind in Monster setup (`playerBack`); without them the
+  event's / hero's character is used. MonsterBattle queues `fx` steps (each returns seconds to wait).
 - **Update 168 (Dec 7): Pocket Pals playtest fixes**: grass-edge encounters fixed (rustler tile key in Game), Exp bar
   after the faint, grid movement on 2.5D maps (on for Leanne), pocket lunges / hit shakes, 2 × 2 commands, ☰ Menu
   button and Start menu (`openStartMenu`) instead of the touch Map / Bag / Party / ⚙ buttons, date plate hidden,

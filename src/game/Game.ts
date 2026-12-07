@@ -2048,9 +2048,12 @@ export class Game {
     return this.map.isBlocked(x, z) || this.events.some((e) => e.solid && e.covers(x, z));
   }
 
+  /** The event started last (Update 169: a trainer battle shows its character). */
+  private lastEvent: GameEvent | null = null;
   private runEvent(ev: GameEvent): void {
     if (ev.page?.respawn) this.setRespawn();
     if (!ev.page || !ev.page.commands.length) return;
+    this.lastEvent = ev;
     if (ev.onMap) {
       ev.facePlayer(this.player.position.x, this.player.position.z);
       this.player.faceToward(...ev.nearest(this.player.position.x, this.player.position.z));
@@ -5872,6 +5875,12 @@ export class Game {
       screen: this.battleScreen,
       sound: (s) => this.audio.play(s),
       cry: (src, seed) => this.audio.cry(src || undefined, seed),
+      heroFigure: () => { try { return this.sprites.standingFrame('mon:hero-back', this.db.characters[this.db.player], 'up', 0); } catch { return null; } },
+      eventFigure: () => {
+        const id = this.lastEvent?.page?.character, look = id ? this.db.characters[id] : undefined;
+        if (!look) return null;
+        try { return this.sprites.standingFrame(`mon:trainer:${id}`, look, 'down', 0); } catch { return null; }
+      },
       items: this.items,
       inventory: { count: (id) => this.inventory.count(id), add: (id, n) => this.inventory.add(id, n), remove: (id, n) => this.inventory.remove(id, n) },
       itemIcon: (id) => this.itemIcon(id),

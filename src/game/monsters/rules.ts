@@ -14,7 +14,7 @@ export type BattleKind = 'wild' | 'trainer';
 export type Outcome = 'win' | 'lose' | 'run' | 'caught';
 
 export type MonEvent =
-  | { t: 'text'; text: string; anim?: { side: Side; type: string; category: string } }
+  | { t: 'text'; text: string; anim?: { side: Side; type: string; category: string; move?: string } }
   | { t: 'hit'; side: Side; eff: number; crit: boolean; dmg: number }
   | { t: 'hp'; side: Side; hp: number; max: number; level?: number }
   | { t: 'stat'; side: Side; up: boolean }
@@ -210,7 +210,7 @@ export class MonsterRules {
       else { slot.pp--; mv = def; }
     }
     if (struggle) { mv = STRUGGLE; ev.push({ t: 'text', text: `${this.label(b, side)} has no moves left!` }); }
-    ev.push({ t: 'text', text: `${this.label(b, side)} used ${mv.name}!`, anim: { side, type: mv.type, category: mv.category } });
+    ev.push({ t: 'text', text: `${this.label(b, side)} used ${mv.name}!`, anim: { side, type: mv.type, category: mv.category, move: mv.id } });
     if (mv.accuracy && this.rng() * 100 >= mv.accuracy) { ev.push({ t: 'text', text: `${this.label(b, side)}'s attack missed!` }); return ev; }
     if (mv.category === 'status') {
       const e = mv.effect;

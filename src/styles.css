@@ -2539,3 +2539,18 @@ body.monsters-on .start-btn:not([hidden]) { display: grid; place-items: center; 
 .start-btn svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 .start-btn:hover { border-color: #ffcf7a; }
 body.monsters-on.in-battle .start-btn, body.monsters-on.ui-dim .start-btn, body.monsters-on.sleeping .start-btn { display: none !important; }
+
+/* Update 169: monster battle animations (src/game/monsters/fx.ts), drawn over the creatures, under the boxes. */
+.battle .mfx { position: absolute; pointer-events: none; z-index: 2; }
+.battle .mfx-figure { image-rendering: pixelated; }
+.battle .mfx-svg { left: 0; top: 0; overflow: visible; }
+.battle .mfx-ball { border-radius: 50%; border: 2px solid #1b1b24; box-sizing: border-box; background: linear-gradient(#e8423a 0 44%, #1b1b24 44% 56%, #f4f1ea 56%); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4); }
+.battle .mfx-ball i { position: absolute; left: 50%; top: 50%; width: 34%; height: 34%; transform: translate(-50%, -50%); border-radius: 50%; background: #f4f1ea; border: 2px solid #1b1b24; box-sizing: border-box; }
+.battle .mfx-ball.held { filter: brightness(0.75); }
+.battle .mfx-burst { border-radius: 50%; border: 3px solid var(--c, #fff); box-shadow: 0 0 14px var(--c, #fff), inset 0 0 10px var(--c, #fff); box-sizing: border-box; }
+.battle .mfx-star { color: #ffe36a; display: grid; place-items: center; font-size: 22px; text-shadow: 0 0 6px #fff; }
+.battle .mfx-orb { border-radius: 50%; background: radial-gradient(circle, #fff 0 22%, var(--c) 45%, transparent 72%); }
+.battle .mfx-leaf { border-radius: 0 80% 0 80%; background: linear-gradient(135deg, #9ef08a, var(--c)); border: 1px solid #1d4a1a; box-sizing: border-box; }
+.battle .mfx-flame { border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: radial-gradient(circle at 50% 65%, #fff4a0 0 20%, #ffb02a 40%, var(--c) 65%, transparent 75%); }
+.battle .mfx-bubble { border-radius: 50%; border: 2px solid var(--c); box-sizing: border-box; background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.9) 0 14%, rgba(124, 200, 255, 0.25) 30%); }
+.battle .mfx-rock { border-radius: 30% 45% 35% 50%; background: linear-gradient(#a08a6a, #6b5840); border: 2px solid #2b2218; box-sizing: border-box; }

@@ -453,7 +453,7 @@ export type Command =
    * (`beaten`: a switch turned on when won, so they don't fight again; `sight`: tiles they see along their facing
    * and challenge from); `starter` the first partner choice.
    */
-  | { cmd: 'monster'; op: 'care' | 'give' | 'trainer' | 'starter'; species?: string; level?: number; nickname?: string; trainer?: string; team?: { species: string; level: number }[]; beaten?: string; sight?: number; resultVar?: string; silent?: boolean }
+  | { cmd: 'monster'; op: 'care' | 'give' | 'trainer' | 'starter'; species?: string; level?: number; nickname?: string; trainer?: string; team?: { species: string; level: number }[]; beaten?: string; sight?: number; resultVar?: string; silent?: boolean; /** Update 169: the trainer's picture in the battle intro (unset: the event's character). */ picture?: { image: string; x?: number; y?: number; w?: number; h?: number } }
   | { cmd: 'battle'; enemies: string[]; /** Single mode: wild (one at random), trainer (one at a time) or swarm (all); unset: the map's default. */ pick?: EncounterPick; canRun?: boolean; lose?: 'respawn' | 'continue'; resultVar?: string; music?: string; /** The battle map to fight on (unset: the map's). */ map?: string }
   /** Teach a spell (at a rank) or an Addition: to the hero you play (''), a party hero by id, or everyone ('@party'). */
   | { cmd: 'learn'; who: string; spell?: string; rank?: number; addition?: string; silent?: boolean }

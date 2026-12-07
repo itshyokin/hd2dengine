@@ -9,6 +9,7 @@ import type { ItemDef } from '../world/types';
 import { checkbox, field, h, numberInput, openModal, select, textInput, toast } from './dom';
 import type { EditorStore } from './store';
 import { soundField } from './CommandEditor';
+import { MOVE_FX, type MoveFx } from '../game/monsters/fx';
 
 export type MonsterTab = 'creatures' | 'moves' | 'monTypes' | 'encounters' | 'monSetup';
 export const MONSTER_TABS: [MonsterTab, string, string][] = [
@@ -165,6 +166,31 @@ function spriteField(store: EditorStore, d: MonsterData, sp: SpeciesDef, side: '
     s && s.w !== undefined ? h('div', { class: 'field-row' }, field('X', n('x')), field('Y', n('y')), field('W', n('w')), field('H', n('h'))) : h('span'));
 }
 
+/**
+ * Update 169: any picture (the hero from behind, a trainer): its own PNG or a box cut from a sheet; `fallback` is shown
+ * while none is set. `set(undefined)` clears it.
+ */
+export function pictureField(store: EditorStore, label: string, value: MonSprite | undefined, set: (v: MonSprite | undefined) => void, fallback: string, fileId: string): HTMLElement {
+  const box = h('div', { class: 'monster-pic-box' });
+  let s = value;
+  const show = () => {
+    if (!s?.image) { box.replaceChildren(h('span', { class: 'hint' }, fallback)); return; }
+    const cur = s;
+    void sheet(store, cur.image).then((c) => box.replaceChildren(c ? h('img', { src: cut(c, cur).toDataURL(), alt: label, class: 'monster-pic' }) : h('span', { class: 'hint' }, `Missing: ${cur.image}`)));
+  };
+  const put = (v: MonSprite | undefined) => { s = v; set(v); show(); clearBtn.hidden = !v; };
+  const fromSheet = (path: string) => void sheet(store, path).then((c) => { if (c) pickRegion(c, s?.image === path ? s : { image: path, x: 0, y: 0, w: Math.min(c.width, 64), h: Math.min(c.height, 64) }, (r) => put({ image: path, ...r })); else toast(`Couldn’t read ${path}`, 'error'); });
+  const clearBtn = h('button', { type: 'button', class: 'btn ghost', onclick: () => put(undefined) }, 'Clear');
+  clearBtn.hidden = !s;
+  show();
+  return h('div', { class: 'monster-sprite' },
+    h('div', { class: 'section-label' }, label), box,
+    h('div', { class: 'stack row' },
+      h('button', { type: 'button', class: 'btn', onclick: () => chooseImage(store, fileId, (path, c) => (c.width > 200 || c.height > 200 ? fromSheet(path) : put({ image: path }))) }, 'Choose picture…'),
+      s?.image ? h('button', { type: 'button', class: 'btn', onclick: () => fromSheet(s!.image) }, 'Cut again…') : h('span'),
+      clearBtn));
+}
+
 /* ------------------------------------------------------------------ Creatures */
 
 function newSpecies(d: MonsterData): SpeciesDef {
@@ -241,7 +267,8 @@ function movesTab(w: MonsterWork, rerender: () => void): HTMLElement[] {
           mv.category === 'status' ? h('span') : field('Power', numberInput(mv.power, (v) => (mv.power = Math.max(0, Math.round(v))), { step: 5, min: 0 })),
           field('Accuracy', numberInput(mv.accuracy, (v) => (mv.accuracy = Math.max(0, Math.min(100, Math.round(v)))), { step: 5, min: 0, max: 100 }), '0: never misses.'),
           field('PP', numberInput(mv.pp, (v) => (mv.pp = Math.max(1, Math.round(v))), { step: 5, min: 1 }), 'Uses before a Care Center visit.'),
-          field('Priority', numberInput(mv.priority ?? 0, (v) => { const p = Math.round(v); if (p) mv.priority = p; else delete mv.priority; }, { step: 1, min: -5, max: 5 }), '+1 goes first (Quick Attack).'))),
+          field('Priority', numberInput(mv.priority ?? 0, (v) => { const p = Math.round(v); if (p) mv.priority = p; else delete mv.priority; }, { step: 1, min: -5, max: 5 }), '+1 goes first (Quick Attack).')),
+        field('Animation', select(MOVE_FX.map(([k, n]) => [k, n] as [string, string]), mv.fx ?? 'auto', (v) => { if (v === 'auto') delete mv.fx; else mv.fx = v as MoveFx; }), 'How it looks in battle. Orbs, beams and bursts take the move’s type colour.')),
       effect ? h('section', { class: 'db-section' }, h('h3', {}, 'Effect'),
         h('div', { class: 'field-row' },
           field('On', select([['foe', 'The foe'], ['self', 'Itself']], effect.target, (v) => (effect.target = v as 'foe' | 'self'))),
@@ -347,6 +374,9 @@ function setupTab(store: EditorStore, w: MonsterWork, rerender: () => void): HTM
       h('p', { class: 'note' }, 'Items (Database → Items) that catch a wild creature when thrown from the Bag in battle. Potions (consumables that restore health) heal creatures.')),
     h('section', { class: 'db-section' }, h('h3', {}, 'Care Center'), topUp,
       h('p', { class: 'note' }, 'The Monster → Care Center command heals every creature and tops the bag up to these counts.')),
+    h('section', { class: 'db-section' }, h('h3', {}, 'Battle intro'),
+      pictureField(store, 'The hero from behind', d.playerBack, (v) => { if (v) d.playerBack = v; else delete d.playerBack; }, 'None: the hero’s character, facing away.', 'hero_back'),
+      h('p', { class: 'note' }, 'Shown at the start of every battle; the hero slides off to the left as your first creature’s ball flies in. A trainer’s own picture is set in their Monster → Trainer battle command.')),
   ];
 }
 

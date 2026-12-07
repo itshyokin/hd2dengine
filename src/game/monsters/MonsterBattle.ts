@@ -6,6 +6,7 @@
 import type { Sfx } from '../../audio/sfx';
 import type { BattleScreen, ChoiceItem, FighterView } from '../../ui/BattleScreen';
 import type { CreatureArt } from './art';
+import { MonsterFx, type MoveFx } from './fx';
 import { MAX_LEVEL, type OwnedMonster, type SpeciesDef } from './data';
 import { type BattleKind, type MonAction, type MonBattle, type MonEvent, MonsterRules, type Outcome, type Side } from './rules';
 
@@ -25,8 +26,14 @@ export interface MonsterHost {
   cry?(sp: SpeciesDef): Promise<number>;
 }
 
-/** The battle's own steps besides the rules' events: a cry (the battle waits for it to finish). */
-type Step = MonEvent | { t: 'cry'; side: Side };
+/**
+ * The battle's own steps besides the rules' events: a cry (the battle waits for it to finish), a line shown while
+ * what follows goes on (`say`), and an animation (`fx`: starts it, returns how long to wait).
+ */
+type Step = MonEvent | { t: 'cry'; side: Side } | { t: 'say'; text: string } | { t: 'fx'; run: () => number };
+
+/** Pictures for the start of a battle (Update 169): the foe's trainer and the hero from behind. */
+export interface BattlePeople { trainer?: HTMLCanvasElement | null; hero?: HTMLCanvasElement | null }
 
 export class MonsterBattle {
   private b: MonBattle | null = null;
@@ -37,11 +44,14 @@ export class MonsterBattle {
   private canRun = true;
   private closing = false;
 
-  constructor(private readonly screen: BattleScreen, private readonly rules: MonsterRules, private readonly art: CreatureArt, private readonly host: MonsterHost) {}
+  private readonly fx: MonsterFx;
+  constructor(private readonly screen: BattleScreen, private readonly rules: MonsterRules, private readonly art: CreatureArt, private readonly host: MonsterHost) {
+    this.fx = new MonsterFx(screen);
+  }
 
   get active(): boolean { return !!this.b; }
 
-  start(kind: BattleKind, team: OwnedMonster[], foes: OwnedMonster[], opts: { trainer?: string; canRun?: boolean } = {}): void {
+  start(kind: BattleKind, team: OwnedMonster[], foes: OwnedMonster[], opts: { trainer?: string; canRun?: boolean; people?: BattlePeople } = {}): void {
     const b = this.b = this.rules.start(kind, team, foes, opts.trainer);
     this.canRun = opts.canRun !== false && kind === 'wild';
     this.queue = []; this.wait = 0; this.then = null; this.closing = false;
@@ -54,10 +64,26 @@ export class MonsterBattle {
     this.refresh('player', undefined, true); this.refresh('foe');
     this.spheres();
     this.screen.flash();
-    const lines: Step[] = kind === 'wild'
-      ? [{ t: 'cry', side: 'foe' }, { t: 'text', text: `A wild ${this.rules.name(foe)} appeared!` }]
-      : [{ t: 'text', text: `${opts.trainer} wants to battle!` }, { t: 'text', text: `${opts.trainer} sent out ${this.rules.name(foe)}!` }, { t: 'cry', side: 'foe' }];
-    lines.push({ t: 'text', text: `Go! ${this.rules.name(me)}!` }, { t: 'cry', side: 'player' });
+    // Update 169: the trainer stands where their creature will be and the hero (from behind) where ours will; each
+    // slides off and a ball flies in from that side: the foe's from the right, ours from the left.
+    this.fx.clear();
+    const pk = this.keys.player, fk = this.keys.foe, people = opts.people ?? {};
+    this.fx.hide(pk);
+    let hero: HTMLElement | null = null, trainer: HTMLElement | null = null;
+    const lines: Step[] = [];
+    if (kind === 'wild') lines.push({ t: 'cry', side: 'foe' }, { t: 'text', text: `A wild ${this.rules.name(foe)} appeared!` });
+    else {
+      this.fx.hide(fk);
+      lines.push({ t: 'text', text: `${opts.trainer} wants to battle!` }, { t: 'fx', run: () => this.fx.slideOff(trainer, 1) },
+        { t: 'say', text: `${opts.trainer} sent out ${this.rules.name(foe)}!` }, { t: 'fx', run: () => this.fx.ballIn('right', fk) }, { t: 'cry', side: 'foe' });
+    }
+    lines.push({ t: 'fx', run: () => this.fx.slideOff(hero, -1) }, { t: 'say', text: `Go! ${this.rules.name(me)}!` }, { t: 'fx', run: () => this.fx.ballIn('left', pk) }, { t: 'cry', side: 'player' });
+    // Placed once the screen has its size.
+    requestAnimationFrame(() => {
+      if (this.b !== b) return;
+      if (people.hero) hero = this.fx.figure(pk, people.hero, 0.5);
+      if (kind !== 'wild' && people.trainer) trainer = this.fx.figure(fk, people.trainer, 0.32);
+    });
     this.play(lines, () => this.command());
   }
 
@@ -71,7 +97,7 @@ export class MonsterBattle {
   }
 
   /** Stop at once (quitting to the title). */
-  abort(): void { if (!this.b) return; this.b = null; this.queue = []; this.then = null; this.screen.close(); document.body.classList.remove('monster-battle'); }
+  abort(): void { if (!this.b) return; this.b = null; this.queue = []; this.then = null; this.fx.clear(); this.screen.close(); document.body.classList.remove('monster-battle'); }
 
   /* ------------------------------------------------------------------ drawing */
 
@@ -124,13 +150,22 @@ export class MonsterBattle {
     const b = this.b!;
     switch (e.t) {
       case 'cry': this.cry(e.side); break;
+      case 'say': this.screen.narrate(e.text, false); this.host.log?.(e.text); break;
+      case 'fx': this.wait = e.run(); break;
       case 'text':
         if (e.anim) {
           const k = this.keys[e.anim.side], other = this.keys[e.anim.side === 'player' ? 'foe' : 'player'];
           this.screen.narrate(e.text, false);
           this.wait = e.text.length / 40 + 0.5;
-          if (e.anim.category !== 'status') this.screen.after(this.wait - 0.25, () => this.screen.animate(k, 'lunge', undefined, other));
-          else this.screen.after(this.wait - 0.25, () => this.screen.animate(k, 'cast'));
+          const fx = this.moveFx(e.anim.move, e.anim.category);
+          if (fx === 'contact') this.screen.after(this.wait - 0.25, () => this.screen.animate(k, 'lunge', undefined, other));
+          else if (fx === 'glow' || fx === 'none') { if (fx === 'glow') this.screen.after(this.wait - 0.25, () => this.screen.animate(k, 'cast')); }
+          else {
+            // Update 169: drawn from one to the other; the hit lands when it arrives.
+            const color = this.rules.data.types.find((t) => t.id === e.anim!.type)?.color ?? '#ffffff';
+            this.wait -= 0.25;
+            this.queue.unshift({ t: 'fx', run: () => { this.screen.animate(k, 'cast', color); return this.fx.move(fx, k, other, color) + 0.05; } });
+          }
         } else this.screen.narrate(e.text, true);
         this.host.log?.(e.text);
         break;
@@ -157,14 +192,27 @@ export class MonsterBattle {
         this.wait = 0.6;
         break;
       case 'send': {
-        const m = this.rules.active(b, e.side), key = e.side === 'player' ? `p:${m.uid}` : `f:${m.uid}`;
-        this.screen.replaceFighter(this.keys[e.side], this.view(m, e.side));
-        this.keys[e.side] = key;
-        this.refresh(e.side, undefined, true);
-        this.spheres();
-        this.host.sound('menuOk');
-        this.wait = 0.3;
-        this.queue.unshift({ t: 'cry', side: e.side });
+        // Update 169: one still standing is called back first (a red light); the next comes out of a ball thrown
+        // in from its side as its "Go!" line shows.
+        const old = this.keys[e.side], uid = old.slice(2);
+        const was = b.sides[e.side].party.find((x) => x.uid === uid);
+        const swap = (): number => {
+          const m = this.rules.active(b, e.side), key = e.side === 'player' ? `p:${m.uid}` : `f:${m.uid}`;
+          this.screen.replaceFighter(this.keys[e.side], this.view(m, e.side));
+          this.keys[e.side] = key;
+          this.refresh(e.side, undefined, true);
+          this.spheres();
+          this.fx.hide(key);
+          const out: Step[] = [{ t: 'fx', run: () => { this.host.sound('menuOk'); return this.fx.ballIn(e.side === 'player' ? 'left' : 'right', key); } }, { t: 'cry', side: e.side }];
+          const i = this.queue.findIndex((q) => q.t === 'text');
+          if (i >= 0) { const line = this.queue[i] as { text: string }; this.queue.splice(i, 1, { t: 'say', text: line.text }, ...out); }
+          else this.queue.unshift(...out);
+          return 0.1;
+        };
+        if (was && was.hp > 0 && old !== `${e.side === 'player' ? 'p' : 'f'}:${this.rules.active(b, e.side).uid}`) {
+          this.wait = this.fx.recall(old);
+          this.queue.unshift({ t: 'fx', run: swap });
+        } else this.wait = swap();
         break;
       }
       case 'exp': {
@@ -180,15 +228,24 @@ export class MonsterBattle {
     }
   }
 
-  /** The orb wobbles up to three times (a line each), then holds or breaks open. */
+  /**
+   * Update 169: the ball is thrown, the creature drawn inside, the ball falls and wobbles up to three times, then
+   * holds (sparkles) or breaks open (the creature is back).
+   */
   private throwOrb(shakes: number, success: boolean): void {
     const foe = this.keys.foe;
-    this.screen.animate(foe, 'faint');
     this.host.sound('menuOk');
-    this.queue.unshift(...Array.from({ length: shakes }, (_, i): MonEvent => ({ t: 'text', text: '…'.repeat(i + 1) })));
-    if (!success) this.screen.after(0.2 + shakes * 0.8, () => this.screen.replaceFighter(foe, this.view(this.rules.active(this.b!, 'foe'), 'foe')));
-    else this.host.sound('levelUp');
-    this.wait = 0.5;
+    this.wait = this.fx.catchStart(foe);
+    const steps: Step[] = Array.from({ length: shakes }, (): Step => ({ t: 'fx', run: () => { this.host.sound('menuMove'); return this.fx.wobble(); } }));
+    steps.push({ t: 'fx', run: () => { this.host.sound(success ? 'levelUp' : 'menuBack'); return this.fx.catchEnd(success, foe); } });
+    this.queue.unshift(...steps);
+  }
+
+  /** How a move looks: its own choice, or by its kind (physical: lunge, special: an orb, status: a glow). */
+  private moveFx(id: string | undefined, category: string): MoveFx {
+    const fx = (id ? this.rules.move(id)?.fx : undefined) ?? 'auto';
+    if (fx !== 'auto') return fx;
+    return category === 'physical' ? 'contact' : category === 'special' ? 'orb' : 'glow';
   }
 
   /** A move to learn with four already known: pick one to forget, or don't learn it. */
@@ -283,6 +340,7 @@ export class MonsterBattle {
     const close = () => {
       this.host.outro(() => {
         this.b = null;
+        this.fx.clear();
         this.screen.close();
         document.body.classList.remove('monster-battle');
         // A tapped battle button keeps focus otherwise, and the keyboard would stop moving the hero.

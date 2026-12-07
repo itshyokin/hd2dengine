@@ -648,6 +648,14 @@ export class BattleScreen {
   }
 
   /** A party member swapped in where another stood: their picture, card and row take the old one's place. */
+  /** Update 169: a fighter's picture, its whole element and its info block, for animations drawn over the battle. */
+  parts(key: string): { el: HTMLElement; pic: HTMLCanvasElement; block: HTMLElement } | null {
+    const f = this.fighters.get(key);
+    return f ? { el: f.el, pic: f.img, block: f.pb.el } : null;
+  }
+  /** The battle screen's element (animations are drawn in it). */
+  get element(): HTMLElement { return this.root; }
+
   replaceFighter(oldKey: string, v: FighterView): void {
     const old = this.fighters.get(oldKey);
     if (!old) return;

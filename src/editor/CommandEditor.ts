@@ -2,6 +2,7 @@
  * Event command list: a readable outline of an event's commands (with nested branches)
  * and a form dialog for each command type.
  */
+import { pictureField } from './MonsterEditor';
 import { itemSections } from './itemSections';
 import { findHorse, horseList, stars } from '../game/horses';
 import type { EncounterPick } from '../world/types';
@@ -831,6 +832,7 @@ export class CommandEditor {
             draw();
             parts.push(
               field('Trainer name', textInput(d.trainer ?? '', (v) => (d.trainer = v.trim() || undefined), { placeholder: 'e.g. Bug Catcher Tom' })),
+              pictureField(this.store, 'Picture in the battle intro', d.picture, (v) => (d.picture = v), 'None: this event’s character.', 'trainer'),
               h('div', { class: 'section-label' }, 'Team (up to 6)'), list,
               field('Sight (tiles)', numberInput(d.sight ?? 0, (v) => (d.sight = Math.max(0, Math.min(10, Math.round(v))) || undefined), { step: 1, min: 0, max: 10 }), 'They spot the player this many tiles straight ahead and the event starts by itself. 0: only when talked to.'),
               field('Beaten switch', switchInput(d.beaten ?? '', (v) => (d.beaten = v || undefined), { placeholder: 'e.g. beat_tom' }), 'Turned on when the player wins, so they don’t fight again (use it as a page condition for what they say after).'),
